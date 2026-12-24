@@ -152,7 +152,14 @@ disagrees about its \code{estimand}, its \code{se_method}, the presentation mode
 records, the effects it reports, the confidence level it stores, or the link
 its outcome model was fitted with is refused with an error of class
 \code{causalgenerics_pool_mismatch}, and of a second class naming which of those
-it was. The differing values travel on the condition under \code{values}.
+it was: \code{causalgenerics_pool_mismatch_estimand},
+\code{causalgenerics_pool_mismatch_se_method},
+\code{causalgenerics_pool_mismatch_effects} for the presentation mode,
+\code{causalgenerics_pool_mismatch_labels} for the effects reported,
+\code{causalgenerics_pool_mismatch_conf_level}, or
+\code{causalgenerics_pool_mismatch_outcome_link}. The field the results disagree
+about travels on the condition under \code{field}, and the differing values under
+\code{values}.
 
 Those requirements are not all of one kind. The estimand, the standard error
 method, and the outcome model link describe the results rather than a reading

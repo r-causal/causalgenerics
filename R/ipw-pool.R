@@ -82,7 +82,14 @@
 #' records, the effects it reports, the confidence level it stores, or the link
 #' its outcome model was fitted with is refused with an error of class
 #' `causalgenerics_pool_mismatch`, and of a second class naming which of those
-#' it was. The differing values travel on the condition under `values`.
+#' it was: `causalgenerics_pool_mismatch_estimand`,
+#' `causalgenerics_pool_mismatch_se_method`,
+#' `causalgenerics_pool_mismatch_effects` for the presentation mode,
+#' `causalgenerics_pool_mismatch_labels` for the effects reported,
+#' `causalgenerics_pool_mismatch_conf_level`, or
+#' `causalgenerics_pool_mismatch_outcome_link`. The field the results disagree
+#' about travels on the condition under `field`, and the differing values under
+#' `values`.
 #'
 #' Those requirements are not all of one kind. The estimand, the standard error
 #' method, and the outcome model link describe the results rather than a reading

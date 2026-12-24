@@ -275,7 +275,8 @@ match_exposure_type <- function(
 #'
 #' @return `NULL`, invisibly, when the data can carry the declaration.
 #'   Otherwise it raises an error of class `causalgenerics_forced_exposure_type`
-#'   and `causalgenerics_error`.
+#'   and `causalgenerics_error`. A `forced` value that is not one of the three
+#'   types is refused first, by [rlang::arg_match0()].
 #'
 #' @seealso [match_exposure_type()], which resolves the declaration this checks,
 #'   and [detect_exposure_type()], which supplies the reading it quotes.

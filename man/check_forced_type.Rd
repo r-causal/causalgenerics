@@ -26,7 +26,8 @@ of the three.}
 \value{
 \code{NULL}, invisibly, when the data can carry the declaration.
 Otherwise it raises an error of class \code{causalgenerics_forced_exposure_type}
-and \code{causalgenerics_error}.
+and \code{causalgenerics_error}. A \code{forced} value that is not one of the three
+types is refused first, by \code{\link[rlang:arg_match0]{rlang::arg_match0()}}.
 }
 \description{
 \code{check_forced_type()} is the structural check on a declared exposure type. A

@@ -62,15 +62,15 @@ group generic, \code{min()}, \code{max()}, \code{range()}, \code{median()}, \cod
 operators. \code{\link[=ess]{ess()}} arrives as well, through a default that computes the Kish
 effective sample size for any numeric vector.
 
-Do not write any of those again for a concrete class. A method registered on
-the subclass takes precedence over the shared one, and the comparison
-operators in particular do more than delegate: they short-circuit
-\code{vec_equal()} and \code{vec_compare()}, which would otherwise route an expression
-such as \code{weights > 0} through the concrete class's own \code{vec_ptype2()} method
-and signal whatever that method signals on a downgrade, once per call.
-\code{glm.fit()} evaluates comparisons of that shape repeatedly inside
-\code{profile.glm()}, so a single profiled confidence interval on a weighted fit
-would emit the same warning a hundred times over.
+A concrete class inherits these methods and ordinarily should not redefine
+them. A method registered on the subclass takes precedence over the shared
+one, and the comparison operators in particular do more than delegate: they
+short-circuit \code{vec_equal()} and \code{vec_compare()}, which would otherwise route
+an expression such as \code{weights > 0} through the concrete class's own
+\code{vec_ptype2()} method and signal whatever that method signals on a
+downgrade, once per call. \code{glm.fit()} evaluates comparisons of that shape on
+every fit, and \code{profile.glm()} refits many times, so a redefined operator can
+repeat one warning many times in a single profiled confidence interval.
 
 What a concrete class does still own is its \code{vec_ptype2()}, \code{vec_cast()},
 \code{vec_ptype_abbr()}, \code{vec_ptype_full()}, \code{vec_restore()}, and \code{vec_arith()}
@@ -100,5 +100,5 @@ estimand(wts)
 \seealso{
 \code{\link[=estimand]{estimand()}} and \code{\link[=is_causal_wt]{is_causal_wt()}}, the accessors this class supplies
 methods for, and \code{\link[=causal_wts_ptype2]{causal_wts_ptype2()}}, the coercion rule a concrete class
-calls from its own \code{vec_ptype2()} method.
+can call from its own \code{vec_ptype2()} method.
 }

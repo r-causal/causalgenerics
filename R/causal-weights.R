@@ -13,8 +13,10 @@
 #' This package defines the generics and the abstract weight class they are
 #' written against. It supplies a method for each generic on `causal_wts`, so a
 #' concrete class built with [new_causal_wts()] inherits all three. The concrete
-#' classes themselves live in the packages that own them, such as `propensity`,
-#' as do methods for any object that is not a `causal_wts` vector.
+#' weight classes themselves are defined in packages such as `propensity`. This
+#' package also provides `estimand()` methods for the [`ipw`][new_ipw()] and
+#' [`ipw_pooled`][pool_ipw()] results, and deliberately no `estimand<-()`
+#' method for either, since relabeling an estimate is not recomputing it.
 #' `is_causal_wt()` defaults to `FALSE` so that any object that is not a
 #' recognized causal weight vector reports as much; `estimand()` and
 #' `estimand<-()` have no meaningful default and signal an error when no method
@@ -47,6 +49,7 @@
 #' estimand(wts)
 #'
 #' # The estimand is metadata on the vector, so it can be replaced in place.
+#' # This corrects the label and does not recalculate the weights.
 #' estimand(wts) <- "att"
 #' estimand(wts)
 #'

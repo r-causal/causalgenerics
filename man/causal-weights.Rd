@@ -40,8 +40,10 @@ vectors.
 This package defines the generics and the abstract weight class they are
 written against. It supplies a method for each generic on \code{causal_wts}, so a
 concrete class built with \code{\link[=new_causal_wts]{new_causal_wts()}} inherits all three. The concrete
-classes themselves live in the packages that own them, such as \code{propensity},
-as do methods for any object that is not a \code{causal_wts} vector.
+weight classes themselves are defined in packages such as \code{propensity}. This
+package also provides \code{estimand()} methods for the \code{\link[=new_ipw]{ipw}} and
+\code{\link[=pool_ipw]{ipw_pooled}} results, and deliberately no \verb{estimand<-()}
+method for either, since relabeling an estimate is not recomputing it.
 \code{is_causal_wt()} defaults to \code{FALSE} so that any object that is not a
 recognized causal weight vector reports as much; \code{estimand()} and
 \verb{estimand<-()} have no meaningful default and signal an error when no method
@@ -58,6 +60,7 @@ is_causal_wt(wts)
 estimand(wts)
 
 # The estimand is metadata on the vector, so it can be replaced in place.
+# This corrects the label and does not recalculate the weights.
 estimand(wts) <- "att"
 estimand(wts)
 

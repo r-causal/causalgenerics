@@ -24,8 +24,8 @@ signal a condition of its own choosing.}
 \description{
 \code{causal_wts_ptype2()} supplies the one coercion rule that concrete weight
 classes share: two causal weight vectors combine only when their estimands
-are identical, and otherwise the common type is a plain double. Concrete
-classes call it from inside their own \code{vctrs::vec_ptype2()} method for the
+are identical, and otherwise the common type is a plain double. A concrete
+class can call it from inside its own \code{vctrs::vec_ptype2()} method for the
 pairing of two vectors of that class.
 }
 \details{

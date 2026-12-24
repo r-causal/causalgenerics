@@ -45,15 +45,15 @@
 #' operators. [ess()] arrives as well, through a default that computes the Kish
 #' effective sample size for any numeric vector.
 #'
-#' Do not write any of those again for a concrete class. A method registered on
-#' the subclass takes precedence over the shared one, and the comparison
-#' operators in particular do more than delegate: they short-circuit
-#' `vec_equal()` and `vec_compare()`, which would otherwise route an expression
-#' such as `weights > 0` through the concrete class's own `vec_ptype2()` method
-#' and signal whatever that method signals on a downgrade, once per call.
-#' `glm.fit()` evaluates comparisons of that shape repeatedly inside
-#' `profile.glm()`, so a single profiled confidence interval on a weighted fit
-#' would emit the same warning a hundred times over.
+#' A concrete class inherits these methods and ordinarily should not redefine
+#' them. A method registered on the subclass takes precedence over the shared
+#' one, and the comparison operators in particular do more than delegate: they
+#' short-circuit `vec_equal()` and `vec_compare()`, which would otherwise route
+#' an expression such as `weights > 0` through the concrete class's own
+#' `vec_ptype2()` method and signal whatever that method signals on a
+#' downgrade, once per call. `glm.fit()` evaluates comparisons of that shape on
+#' every fit, and `profile.glm()` refits many times, so a redefined operator can
+#' repeat one warning many times in a single profiled confidence interval.
 #'
 #' What a concrete class does still own is its `vec_ptype2()`, `vec_cast()`,
 #' `vec_ptype_abbr()`, `vec_ptype_full()`, `vec_restore()`, and `vec_arith()`
@@ -84,7 +84,7 @@
 #'
 #' @seealso [estimand()] and [is_causal_wt()], the accessors this class supplies
 #'   methods for, and [causal_wts_ptype2()], the coercion rule a concrete class
-#'   calls from its own `vec_ptype2()` method.
+#'   can call from its own `vec_ptype2()` method.
 #'
 #' @importFrom vctrs new_vctr vec_assert
 #' @export

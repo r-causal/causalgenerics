@@ -44,9 +44,11 @@ categorical one look as though it had one category more than it has.
 \code{is_categorical()} treats a vector as categorical when the number of values
 it takes is less than 20 percent of the number of observations that are not
 missing. The threshold is strict, so a ratio of exactly 0.2 is not
-categorical. An exposure with nothing observed has no ratio to take and is
-not categorical, which leaves it on the continuous branch of detection rather
-than returning a missing value into the classification.
+categorical. An exposure with nothing observed has no ratio to take, and
+\code{is_categorical()} returns \code{FALSE} for it rather than a missing value.
+\code{\link[=detect_exposure_type]{detect_exposure_type()}} reads factor and character vectors before it
+applies this heuristic, so an entirely missing factor or character vector is
+classified as binary, and any other entirely missing vector as continuous.
 
 The distinct values are returned in the order they first appear rather than
 sorted, since they are only ever counted and sorting them would impose an

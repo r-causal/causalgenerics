@@ -74,11 +74,15 @@ a function offering all four choices while supporting three of them reports
 the mismatch on the first call that leaves the argument at its default.
 }
 \examples{
-# A declared type is returned as it stands, without consulting the data.
-match_exposure_type("continuous", c(0, 1, 2, 3))
+dose <- rep_len(1:15, 300)
 
-# `"auto"` reads the exposure and announces what it read.
-match_exposure_type("auto", c(0, 1, 1, 0))
+# `"auto"` reads the exposure and announces what it read: 15 distinct values
+# among 300 observations is categorical.
+match_exposure_type("auto", dose)
+
+# A declared type is returned as it stands, without consulting the data, so
+# the same dose declared continuous is continuous.
+match_exposure_type("continuous", dose)
 
 # A function that works on two of the types says so.
 try(match_exposure_type(

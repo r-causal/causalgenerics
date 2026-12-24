@@ -24,9 +24,9 @@ of the three.}
 \item{call}{The environment the refusal reports as its calling context.}
 }
 \value{
-\code{NULL}, invisibly, when the data can carry the declaration. The
-function is called for the refusal, an error of class
-\code{causalgenerics_forced_exposure_type} and \code{causalgenerics_error}.
+\code{NULL}, invisibly, when the data can carry the declaration.
+Otherwise it raises an error of class \code{causalgenerics_forced_exposure_type}
+and \code{causalgenerics_error}.
 }
 \description{
 \code{check_forced_type()} is the structural check on a declared exposure type. A
@@ -40,11 +40,12 @@ observed values, and a continuous one is numeric. Every vector can be read as
 the set of levels it takes, so a categorical declaration is always possible
 and always passes.
 
-Everything else stands. A numeric dose taking fifteen values declared
-continuous is fitted as a dose even though detection would read it as
-categorical, and a numeric exposure taking two values declared continuous is
-the caller's decision. A check that refused those would put the unique-value
-heuristic in charge of a reading the caller had already made.
+Everything else stands. A numeric dose with 15 distinct values among 300
+observed ones is categorical to detection, since the ratio is below 0.2, and
+declared continuous it passes and is fitted as a dose. A numeric exposure
+taking two values declared continuous is likewise the caller's decision. A
+check that refused those would put the unique-value heuristic in charge of a
+reading the caller had already made.
 
 The refusal quotes what detection would have read, since dropping the
 declaration is the route out of it. That reading is computed and not

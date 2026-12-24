@@ -169,11 +169,15 @@ detect_exposure_type <- function(
 #' @export
 #'
 #' @examples
-#' # A declared type is returned as it stands, without consulting the data.
-#' match_exposure_type("continuous", c(0, 1, 2, 3))
+#' dose <- rep_len(1:15, 300)
 #'
-#' # `"auto"` reads the exposure and announces what it read.
-#' match_exposure_type("auto", c(0, 1, 1, 0))
+#' # `"auto"` reads the exposure and announces what it read: 15 distinct values
+#' # among 300 observations is categorical.
+#' match_exposure_type("auto", dose)
+#'
+#' # A declared type is returned as it stands, without consulting the data, so
+#' # the same dose declared continuous is continuous.
+#' match_exposure_type("continuous", dose)
 #'
 #' # A function that works on two of the types says so.
 #' try(match_exposure_type(
@@ -239,11 +243,12 @@ match_exposure_type <- function(
 #' the set of levels it takes, so a categorical declaration is always possible
 #' and always passes.
 #'
-#' Everything else stands. A numeric dose taking fifteen values declared
-#' continuous is fitted as a dose even though detection would read it as
-#' categorical, and a numeric exposure taking two values declared continuous is
-#' the caller's decision. A check that refused those would put the unique-value
-#' heuristic in charge of a reading the caller had already made.
+#' Everything else stands. A numeric dose with 15 distinct values among 300
+#' observed ones is categorical to detection, since the ratio is below 0.2, and
+#' declared continuous it passes and is fitted as a dose. A numeric exposure
+#' taking two values declared continuous is likewise the caller's decision. A
+#' check that refused those would put the unique-value heuristic in charge of a
+#' reading the caller had already made.
 #'
 #' The refusal quotes what detection would have read, since dropping the
 #' declaration is the route out of it. That reading is computed and not
@@ -268,9 +273,9 @@ match_exposure_type <- function(
 #' @param arg The name the refusal gives the exposure argument.
 #' @param call The environment the refusal reports as its calling context.
 #'
-#' @return `NULL`, invisibly, when the data can carry the declaration. The
-#'   function is called for the refusal, an error of class
-#'   `causalgenerics_forced_exposure_type` and `causalgenerics_error`.
+#' @return `NULL`, invisibly, when the data can carry the declaration.
+#'   Otherwise it raises an error of class `causalgenerics_forced_exposure_type`
+#'   and `causalgenerics_error`.
 #'
 #' @seealso [match_exposure_type()], which resolves the declaration this checks,
 #'   and [detect_exposure_type()], which supplies the reading it quotes.
@@ -372,9 +377,11 @@ check_forced_type <- function(
 #' `is_categorical()` treats a vector as categorical when the number of values
 #' it takes is less than 20 percent of the number of observations that are not
 #' missing. The threshold is strict, so a ratio of exactly 0.2 is not
-#' categorical. An exposure with nothing observed has no ratio to take and is
-#' not categorical, which leaves it on the continuous branch of detection rather
-#' than returning a missing value into the classification.
+#' categorical. An exposure with nothing observed has no ratio to take, and
+#' `is_categorical()` returns `FALSE` for it rather than a missing value.
+#' [detect_exposure_type()] reads factor and character vectors before it
+#' applies this heuristic, so an entirely missing factor or character vector is
+#' classified as binary, and any other entirely missing vector as continuous.
 #'
 #' The distinct values are returned in the order they first appear rather than
 #' sorted, since they are only ever counted and sorting them would impose an

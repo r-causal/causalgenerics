@@ -1,4 +1,4 @@
-# causalgenerics (development version)
+# causalgenerics 0.2.0
 
 * `confint()` on an `ipw` and on an `ipw_pooled` result now reads the stored
   confidence level as a property of the `estimates` frame rather than of a row.

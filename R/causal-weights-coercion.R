@@ -38,9 +38,9 @@
 #'
 #' The condition belongs to the caller. This function signals nothing of its
 #' own: `on_downgrade()` runs exactly once when the estimands differ, and
-#' whatever it signals reaches the user unchanged. The concrete classes
-#' downstream disagree on the class of that condition and on whether the
-#' downgrade warns at all, so choosing one here would break them.
+#' whatever it signals reaches the user unchanged. Each concrete class chooses
+#' the class of that condition, and whether to signal one at all, so choosing
+#' for them here would break the classes that already signal their own.
 #'
 #' The scope is one pairing and one rule, which is as much as the concrete
 #' classes share. A class that checks nothing beyond the estimand can hand over

@@ -39,11 +39,16 @@ an \code{ipw()} method, not for end users, and beyond the shape of \code{vcov} i
 assumes its arguments are already validated.
 }
 \details{
-A weighted outcome model fitted as though its weights were fixed understates
-its own uncertainty, because the weights were estimated from the same data. A
-method that solves the estimating equations of both steps as one stacked
-system has the corrected block on hand, and wrapping the model is how that
-block reaches a caller who writes \code{vcov(result$outcome_mod)}.
+The covariance a weighted outcome model reports for itself treats its weights
+as fixed constants, although they were estimated from the same data. That
+covariance is not the covariance of the two-step estimator, and the direction
+of the error depends on the estimand. For the ATE with a correctly specified
+weighting model fitted by maximum likelihood, a robust variance that treats
+the weights as fixed is conservative in large samples; for the ATT it can be
+too small or too large (Reifeis and Hudgens, 2022). A method that solves the
+estimating equations of both steps as one stacked system has the covariance
+that accounts for both on hand, and wrapping the model is how that block
+reaches a caller who writes \code{vcov(result$outcome_mod)}.
 
 The wrapper is two changes and no more: \code{"ipw_model"} is prepended to the
 model's class vector, and the matrix is attached as the \code{ipw_vcov} attribute.
@@ -52,12 +57,16 @@ Nothing is registered for the class beyond \code{vcov()}, so \code{predict()}, \
 methods. That is what lets the corrected covariance travel with the model
 rather than beside it.
 
-The dimnames of \code{vcov} are the fitting package's to choose. They are
-ordinarily \code{names(coef(model))}, but a method whose stacked system is
-parameterized some other way labels the block with its own parameter names.
-The constructor checks that both margins are labeled rather than what the
-labels say, since only the fitting package knows which block of the sandwich
-belongs to which model.
+The constructor requires dimnames on both margins of \code{vcov} and checks that
+they are present rather than what they say, since only the fitting package
+knows which block of its stacked system belongs to which model. The
+conditional mode of an \code{\link[=ipw]{ipw()}} result is stricter: it pairs the block with the
+outcome model's coefficients by name, so both margins must carry exactly
+\code{names(coef(model))}, in any order, and a block labeled otherwise is refused
+when \code{\link[=ipw-accessors]{vcov()}}, \code{\link[=ipw-accessors]{confint()}}, or
+\code{as.data.frame()} is asked for that mode. A method whose estimating equations
+name the outcome parameters differently renames that block to the
+coefficient names before wrapping the outcome model.
 }
 \examples{
 dat <- data.frame(
@@ -70,20 +79,30 @@ ps <- fitted(glm(z ~ x, family = binomial(), data = dat))
 wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
 outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
 
-# Standing in for the outcome block of a stacked sandwich. A real method
-# computes this from the estimating equations of both steps; treating the
-# weights as estimated rather than fixed ordinarily widens it.
-corrected <- vcov(outcome_mod) * 1.4
+# Written out literally, to show the wrapper rather than how the matrix is
+# computed. A real method takes this block from the estimating equations of
+# both steps, labeled with the outcome model's coefficient names.
+terms <- names(coef(outcome_mod))
+corrected <- matrix(
+  c(0.10, -0.03, -0.03, 0.15),
+  nrow = 2,
+  dimnames = list(terms, terms)
+)
 
 wrapped <- new_ipw_model(outcome_mod, corrected)
 
 class(wrapped)
 
-# The corrected covariance rather than the model's own.
-vcov(wrapped)
+# The attached covariance rather than the model's own.
+identical(vcov(wrapped), corrected)
 
 # Everything else about the model reaches its own methods.
 coef(wrapped)
+}
+\references{
+Reifeis, S. A. and Hudgens, M. G. (2022). On variance of the treatment effect
+in the treated when estimated by inverse probability weighting. \emph{American
+Journal of Epidemiology}, 191(6), 1092-1097.
 }
 \seealso{
 \code{\link[=new_ipw]{new_ipw()}} for the result these models are components of, and

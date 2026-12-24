@@ -208,8 +208,8 @@ stop_no_vcov <- function(result, call = sys.call(-1)) {
 # written for the conditional reading tells them apart. The specific class is
 # keyed to the reading rather than to the result class, since it is the reading
 # that cannot be answered. There is no fallback to offer: the covariance the
-# outcome model computed for itself treats the estimated weights as fixed and
-# reports an uncertainty the coefficients do not have.
+# outcome model computed for itself treats the estimated weights as fixed, so it
+# is not the covariance of the two-step estimator.
 stop_no_conditional_vcov <- function(call = sys.call(-1)) {
   message <- paste0(
     "The conditional reading reports the covariance the joint estimation of ",

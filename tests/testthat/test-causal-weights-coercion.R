@@ -79,11 +79,12 @@ warn_probe <- function(class) {
 # callback signals. Warnings and messages are muffled so that a stray one fails
 # an assertion here rather than leaking into the test reporter.
 capture_conditions <- function(expr) {
-  conditions <- list()
+  seen <- new.env(parent = emptyenv())
+  seen$conditions <- list()
   result <- withCallingHandlers(
     expr,
     condition = function(cnd) {
-      conditions[[length(conditions) + 1L]] <<- cnd
+      seen$conditions[[length(seen$conditions) + 1L]] <- cnd
       if (inherits(cnd, "warning")) {
         invokeRestart("muffleWarning")
       }
@@ -92,7 +93,7 @@ capture_conditions <- function(expr) {
       }
     }
   )
-  list(result = result, conditions = conditions)
+  list(result = result, conditions = seen$conditions)
 }
 
 test_that("identical estimands return the prototype the caller supplied", {

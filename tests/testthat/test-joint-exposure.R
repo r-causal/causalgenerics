@@ -759,17 +759,18 @@ test_that("joints whose metadata disagrees warn and degrade to a bare factor", {
 test_that("the downgrade between two joints warns once per combine", {
   # A caller sizes its own warning output on one combine producing one warning,
   # and `expect_warning()` proves only that at least one was signalled.
-  signalled <- character()
+  seen <- new.env(parent = emptyenv())
+  seen$signalled <- character()
   combined <- withCallingHandlers(
     vctrs::vec_c(joint_smoking(), joint_renamed()),
     warning = function(w) {
-      signalled <<- c(signalled, class(w)[[1]])
+      seen$signalled <- c(seen$signalled, class(w)[[1]])
       invokeRestart("muffleWarning")
     }
   )
 
   expect_identical(
-    signalled,
+    seen$signalled,
     "causalgenerics_joint_exposure_incompatible_metadata"
   )
   expect_s3_class(combined, "factor", exact = TRUE)

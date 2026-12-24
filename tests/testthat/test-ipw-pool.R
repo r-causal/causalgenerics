@@ -663,15 +663,16 @@ rubin_column <- function(pooled, field) {
 # first warning it matches and leaves a test unable to say whether a second one
 # followed.
 pool_warnings <- function(expr) {
-  raised <- character()
+  seen <- new.env(parent = emptyenv())
+  seen$raised <- character()
   value <- withCallingHandlers(
     expr,
     warning = function(w) {
-      raised <<- c(raised, conditionMessage(w))
+      seen$raised <- c(seen$raised, conditionMessage(w))
       invokeRestart("muffleWarning")
     }
   )
-  list(value = value, warnings = raised)
+  list(value = value, warnings = seen$raised)
 }
 
 # ---- what `fits` may be ------------------------------------------------------

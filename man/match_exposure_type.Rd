@@ -49,8 +49,9 @@ of the three types or asks for \code{"auto"}, and a function declares through
 Resolution has two tiers, and which one a request falls into is what the
 refusal says. A type this package knows but the calling function does not
 support is refused as unsupported, with an error of class
-\code{causalgenerics_unsupported_exposure_type}, and the message names the types
-the function does support. A string that is no exposure type at all is
+\code{causalgenerics_unsupported_exposure_type} and of the general class
+\code{causalgenerics_error}, and the message names the types the function does
+support. A string that is no exposure type at all is
 refused as an unrecognized value instead, by \code{\link[rlang:arg_match]{rlang::arg_match()}}, which
 names the choices and suggests the nearest one. Both refusals report the
 environment given in \code{call}, so a consumer package names its own function

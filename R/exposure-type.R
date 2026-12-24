@@ -127,8 +127,9 @@ detect_exposure_type <- function(
 #' Resolution has two tiers, and which one a request falls into is what the
 #' refusal says. A type this package knows but the calling function does not
 #' support is refused as unsupported, with an error of class
-#' `causalgenerics_unsupported_exposure_type`, and the message names the types
-#' the function does support. A string that is no exposure type at all is
+#' `causalgenerics_unsupported_exposure_type` and of the general class
+#' `causalgenerics_error`, and the message names the types the function does
+#' support. A string that is no exposure type at all is
 #' refused as an unrecognized value instead, by [rlang::arg_match()], which
 #' names the choices and suggests the nearest one. Both refusals report the
 #' environment given in `call`, so a consumer package names its own function
@@ -252,6 +253,13 @@ match_exposure_type <- function(
 #' The refusal names `exposure_type` as the argument the declaration came from,
 #' which is what the ecosystem calls it.
 #'
+#' A contradicted declaration is refused with an error of class
+#' `causalgenerics_forced_exposure_type`, and of the general class
+#' `causalgenerics_error`, which the unsupported-type refusal of
+#' [match_exposure_type()] carries as well. A `forced` value that is not one of the three types is refused
+#' before the data are read, by [rlang::arg_match0()], which raises an rlang
+#' error rather than one of this package's classes.
+#'
 #' @inheritParams detect_exposure_type
 #' @param forced The type the caller declared: `"binary"`, `"categorical"`, or
 #'   `"continuous"`. `"auto"` is a request for detection rather than a
@@ -260,7 +268,9 @@ match_exposure_type <- function(
 #' @param arg The name the refusal gives the exposure argument.
 #' @param call The environment the refusal reports as its calling context.
 #'
-#' @return `NULL`, invisibly. The function is called for the refusal.
+#' @return `NULL`, invisibly, when the data can carry the declaration. The
+#'   function is called for the refusal, an error of class
+#'   `causalgenerics_forced_exposure_type` and `causalgenerics_error`.
 #'
 #' @seealso [match_exposure_type()], which resolves the declaration this checks,
 #'   and [detect_exposure_type()], which supplies the reading it quotes.

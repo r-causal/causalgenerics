@@ -24,7 +24,9 @@ of the three.}
 \item{call}{The environment the refusal reports as its calling context.}
 }
 \value{
-\code{NULL}, invisibly. The function is called for the refusal.
+\code{NULL}, invisibly, when the data can carry the declaration. The
+function is called for the refusal, an error of class
+\code{causalgenerics_forced_exposure_type} and \code{causalgenerics_error}.
 }
 \description{
 \code{check_forced_type()} is the structural check on a declared exposure type. A
@@ -51,6 +53,13 @@ would read as the answer rather than as the alternative.
 
 The refusal names \code{exposure_type} as the argument the declaration came from,
 which is what the ecosystem calls it.
+
+A contradicted declaration is refused with an error of class
+\code{causalgenerics_forced_exposure_type}, and of the general class
+\code{causalgenerics_error}, which the unsupported-type refusal of
+\code{\link[=match_exposure_type]{match_exposure_type()}} carries as well. A \code{forced} value that is not one of the three types is refused
+before the data are read, by \code{\link[rlang:arg_match0]{rlang::arg_match0()}}, which raises an rlang
+error rather than one of this package's classes.
 }
 \examples{
 # A declaration the data can carry passes silently.

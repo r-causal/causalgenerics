@@ -68,6 +68,18 @@ treatments apart in the cells, so one name used twice would label every cell
 with the same variable on either side of it and leave nothing downstream able
 to tell which component a cell varies. Construction refuses that as well.
 
+Each refusal this package raises at construction is an error of the general
+class \code{causalgenerics_invalid_joint_exposure} alongside a specific class
+naming the fault: \code{causalgenerics_joint_exposure_two_components} for a call that
+does not pass exactly two components,
+\code{causalgenerics_joint_exposure_unnamed_component} for a component without a
+name, \code{causalgenerics_joint_exposure_shared_name} for two components under
+one name, \code{causalgenerics_joint_exposure_missing_value} for a missing value,
+\code{causalgenerics_joint_exposure_constant_component} for a component that never
+varies, and \code{causalgenerics_joint_exposure_empty_cell} for an empty cell.
+Components that cannot be recycled to a common length are refused by
+\code{vctrs::vec_recycle_common()} with its own error.
+
 The declaration survives every operation that keeps the full set of cells,
 including \code{[}, \code{vctrs::vec_slice()}, \code{sort()}, and a round trip through a
 data frame, and it survives combining two joint exposures that declare the

@@ -256,9 +256,9 @@ match_exposure_type <- function(
 #' A contradicted declaration is refused with an error of class
 #' `causalgenerics_forced_exposure_type`, and of the general class
 #' `causalgenerics_error`, which the unsupported-type refusal of
-#' [match_exposure_type()] carries as well. A `forced` value that is not one of the three types is refused
-#' before the data are read, by [rlang::arg_match0()], which raises an rlang
-#' error rather than one of this package's classes.
+#' [match_exposure_type()] carries as well. A `forced` value that is not one of
+#' the three types is refused before the data are read, by
+#' [rlang::arg_match0()], whose error carries none of this package's classes.
 #'
 #' @inheritParams detect_exposure_type
 #' @param forced The type the caller declared: `"binary"`, `"categorical"`, or

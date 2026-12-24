@@ -57,9 +57,9 @@ which is what the ecosystem calls it.
 A contradicted declaration is refused with an error of class
 \code{causalgenerics_forced_exposure_type}, and of the general class
 \code{causalgenerics_error}, which the unsupported-type refusal of
-\code{\link[=match_exposure_type]{match_exposure_type()}} carries as well. A \code{forced} value that is not one of the three types is refused
-before the data are read, by \code{\link[rlang:arg_match0]{rlang::arg_match0()}}, which raises an rlang
-error rather than one of this package's classes.
+\code{\link[=match_exposure_type]{match_exposure_type()}} carries as well. A \code{forced} value that is not one of
+the three types is refused before the data are read, by
+\code{\link[rlang:arg_match0]{rlang::arg_match0()}}, whose error carries none of this package's classes.
 }
 \examples{
 # A declaration the data can carry passes silently.

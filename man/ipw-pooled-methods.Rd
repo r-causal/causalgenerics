@@ -111,7 +111,7 @@ exponentiated.
 one the weights their estimates were computed under targeted.
 }
 \description{
-The methods the class \code{\link[=pool_ipw]{pool_ipw()}} returns carries.
+Methods for the \code{ipw_pooled} objects that \code{\link[=pool_ipw]{pool_ipw()}} returns.
 \itemize{
 \item \code{print()} summarizes the pooling and tabulates the pooled effects.
 \item \code{coef()} returns the pooled estimates.
@@ -126,8 +126,8 @@ was estimated from.
 \details{
 These live here for the reason the \code{ipw} methods do. Two packages each
 registering \code{print.ipw_pooled()} would collide in the shared S3 method table,
-and a caller writing against a pooled result would then get whichever package
-was installed last rather than the contract.
+and a caller writing against a pooled result would then get the method of
+whichever package's namespace was loaded last rather than the contract.
 
 Everything they read is a field \code{\link[=pool_ipw]{pool_ipw()}} wrote. They recompute no
 pooling, so a result read back out of a saved file answers exactly as one
@@ -195,7 +195,11 @@ which.
 
 \code{conf.level = NULL}, the \code{as.data.frame()} default, names the level the frame
 records, which is the level \code{\link[=pool_ipw]{pool_ipw()}} built its limits at; a frame whose
-rows disagree records none, and the limits are rebuilt at \code{0.95}.
+rows disagree records none, and the limits are rebuilt at \code{0.95}. The two
+methods default differently: \code{confint()} takes \code{level = 0.95}, as the
+\code{confint()} methods in \pkg{stats} do, so on a result pooled at another level
+it rebuilds the limits at \code{0.95} unless \code{level} is supplied, while
+\code{as.data.frame(conf.int = TRUE)} reports the stored ones.
 }
 
 \section{Exponentiating}{
@@ -212,12 +216,14 @@ table it sits on nor anything else.
 A conditional table has no rows labeled as ratios to pick out, so the link
 the outcome models were fitted with settles the question for the whole table:
 a \code{logit} link puts every coefficient on the log odds scale and a \code{log} link
-puts every coefficient on the log risk scale, and both are scales an
-exponential undoes. Every estimate moves and no term is relabeled, since the
-terms are coefficient names and a coefficient does not change its name with
-the scale its estimate is reported on. Every other link raises an error of
-class \code{causalgenerics_exponentiate_link}, and of the classes
-\code{causalgenerics_invalid_argument_exponentiate} and
+puts every coefficient on the scale of the log of the conditional mean, and
+an exponential undoes both. Exponentiated, a \code{logit} coefficient is an odds
+ratio, and a \code{log} coefficient is a ratio of means, which is a risk ratio for
+a binary outcome and a rate ratio for a count. Every estimate moves and no
+term is relabeled, since the terms are coefficient names and a coefficient
+does not change its name with the scale its estimate is reported on. Every
+other link raises an error of class \code{causalgenerics_exponentiate_link}, and
+of the classes \code{causalgenerics_invalid_argument_exponentiate} and
 \code{causalgenerics_invalid_argument}, rather than exponentiating coefficients
 that describe nothing once exponentiated.
 }
@@ -240,10 +246,19 @@ std_err <- list(c(0.10, 0.25), c(0.20, 0.30), c(0.30, 0.35))
 
 fits <- Map(
   function(completed, estimate, std.err) {
+    # The weights are estimated within each completed dataset.
+    wt_mod <- glm(z ~ x, family = binomial(), data = completed)
+    ps <- fitted(wt_mod)
+    wts <- ifelse(completed$z == 1, 1 / ps, 1 / (1 - ps))
     new_ipw(
       estimand = "ate",
-      wt_mod = glm(z ~ x, family = binomial(), data = completed),
-      outcome_mod = glm(y ~ z, family = quasibinomial(), data = completed),
+      wt_mod = wt_mod,
+      outcome_mod = glm(
+        y ~ z,
+        family = quasibinomial(),
+        data = completed,
+        weights = wts
+      ),
       estimates = data.frame(
         effect = c("rd", "log(rr)"),
         estimate = estimate,

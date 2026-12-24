@@ -1,7 +1,7 @@
 #' Methods for a pooled inverse probability weighted result
 #'
 #' @description
-#' The methods the class [pool_ipw()] returns carries.
+#' Methods for the `ipw_pooled` objects that [pool_ipw()] returns.
 #'
 #' * `print()` summarizes the pooling and tabulates the pooled effects.
 #' * `coef()` returns the pooled estimates.
@@ -15,8 +15,8 @@
 #' @details
 #' These live here for the reason the `ipw` methods do. Two packages each
 #' registering `print.ipw_pooled()` would collide in the shared S3 method table,
-#' and a caller writing against a pooled result would then get whichever package
-#' was installed last rather than the contract.
+#' and a caller writing against a pooled result would then get the method of
+#' whichever package's namespace was loaded last rather than the contract.
 #'
 #' Everything they read is a field [pool_ipw()] wrote. They recompute no
 #' pooling, so a result read back out of a saved file answers exactly as one
@@ -85,7 +85,11 @@
 #'
 #' `conf.level = NULL`, the `as.data.frame()` default, names the level the frame
 #' records, which is the level [pool_ipw()] built its limits at; a frame whose
-#' rows disagree records none, and the limits are rebuilt at `0.95`.
+#' rows disagree records none, and the limits are rebuilt at `0.95`. The two
+#' methods default differently: `confint()` takes `level = 0.95`, as the
+#' `confint()` methods in \pkg{stats} do, so on a result pooled at another level
+#' it rebuilds the limits at `0.95` unless `level` is supplied, while
+#' `as.data.frame(conf.int = TRUE)` reports the stored ones.
 #'
 #' # Exponentiating
 #'
@@ -102,12 +106,14 @@
 #' A conditional table has no rows labeled as ratios to pick out, so the link
 #' the outcome models were fitted with settles the question for the whole table:
 #' a `logit` link puts every coefficient on the log odds scale and a `log` link
-#' puts every coefficient on the log risk scale, and both are scales an
-#' exponential undoes. Every estimate moves and no term is relabeled, since the
-#' terms are coefficient names and a coefficient does not change its name with
-#' the scale its estimate is reported on. Every other link raises an error of
-#' class `causalgenerics_exponentiate_link`, and of the classes
-#' `causalgenerics_invalid_argument_exponentiate` and
+#' puts every coefficient on the scale of the log of the conditional mean, and
+#' an exponential undoes both. Exponentiated, a `logit` coefficient is an odds
+#' ratio, and a `log` coefficient is a ratio of means, which is a risk ratio for
+#' a binary outcome and a rate ratio for a count. Every estimate moves and no
+#' term is relabeled, since the terms are coefficient names and a coefficient
+#' does not change its name with the scale its estimate is reported on. Every
+#' other link raises an error of class `causalgenerics_exponentiate_link`, and
+#' of the classes `causalgenerics_invalid_argument_exponentiate` and
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients
 #' that describe nothing once exponentiated.
 #'
@@ -196,10 +202,19 @@
 #'
 #' fits <- Map(
 #'   function(completed, estimate, std.err) {
+#'     # The weights are estimated within each completed dataset.
+#'     wt_mod <- glm(z ~ x, family = binomial(), data = completed)
+#'     ps <- fitted(wt_mod)
+#'     wts <- ifelse(completed$z == 1, 1 / ps, 1 / (1 - ps))
 #'     new_ipw(
 #'       estimand = "ate",
-#'       wt_mod = glm(z ~ x, family = binomial(), data = completed),
-#'       outcome_mod = glm(y ~ z, family = quasibinomial(), data = completed),
+#'       wt_mod = wt_mod,
+#'       outcome_mod = glm(
+#'         y ~ z,
+#'         family = quasibinomial(),
+#'         data = completed,
+#'         weights = wts
+#'       ),
 #'       estimates = data.frame(
 #'         effect = c("rd", "log(rr)"),
 #'         estimate = estimate,
@@ -570,8 +585,9 @@ pooled_interval_bounds <- function(estimates, conf.level) {
 #' are no rows labeled as ratios among them to pick out. The link the models
 #' were fitted with is what says whether there is anything for an exponential to
 #' undo: a logit link puts every coefficient on the log odds scale and a log
-#' link puts every coefficient on the log risk scale, and a coefficient on any
-#' other scale exponentiates to a number describing nothing.
+#' link puts every coefficient on the scale of the log of the conditional mean,
+#' and a coefficient on any other scale exponentiates to a number describing
+#' nothing.
 #'
 #' There is no subset of rows to move instead, so the call is refused rather
 #' than answered in part.

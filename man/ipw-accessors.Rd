@@ -98,7 +98,8 @@ limits the result stores belong to the effects the marginal reading reports.
 
 \code{coef()}, \code{vcov()}, and \code{confint()} raise an error of class
 \code{causalgenerics_invalid_argument_effects} when \code{effects} names neither
-reading, and when the result's own field does. They raise an error of class
+reading, or when \code{effects} is \code{NULL} and the result's own \code{effects} field
+names neither. They raise an error of class
 \code{causalgenerics_unsupported_reading_marginal} or
 \code{causalgenerics_unsupported_reading_conditional}, and of the general class
 \code{causalgenerics_unsupported_reading}, when \code{effects} names a reading the
@@ -153,8 +154,8 @@ object reports.
 \details{
 These methods live here for the reason \code{print()} does. Two packages each
 registering \code{coef.ipw()} would collide in the shared S3 method table, and a
-caller writing against a result would then get whichever package was
-installed last rather than the contract.
+caller writing against a result would then get the method of whichever
+package's namespace was loaded last rather than the contract.
 
 Everything they read is part of the \code{\link[=new_ipw]{new_ipw()}} contract: the \code{estimates}
 frame, the \code{ipw_vcov} attribute attached to it, \code{estimand}, \code{outcome_mod},
@@ -179,12 +180,14 @@ their covariance, and \code{confint()} bounds them.
 
 The covariance the conditional reading reports is the block of the joint
 estimation that the fitting package attached with \code{\link[=new_ipw_model]{new_ipw_model()}}, never
-the one the outcome model computed for itself. A model fitted as though its
-weights were fixed understates its uncertainty, because the weights were
-estimated from the same data, so there is nothing to fall back on when no
-corrected block is there. \code{vcov()} and \code{confint()} refuse the reading instead,
-and name which of the two ways the block can be missing they met. An outcome
-model that was never wrapped raises an error of class
+the one the outcome model computed for itself. That one treats the weights
+as fixed although they were estimated from the same data, so it is not the
+covariance of the two-step estimator and can be too small or too large
+depending on the estimand, as \code{\link[=new_ipw_model]{new_ipw_model()}} describes. There is
+therefore nothing to fall back on when no corrected block is there.
+\code{vcov()} and \code{confint()} refuse the reading instead, and name which of the
+two ways the block can be missing they met. An outcome model that was never
+wrapped raises an error of class
 \code{causalgenerics_no_conditional_vcov}, which the package that produced the
 result answers by wrapping the outcome model with \code{\link[=new_ipw_model]{new_ipw_model()}} before it
 builds the result. An outcome model that carries the wrapper class with no
@@ -295,9 +298,15 @@ try(vcov(res, effects = "conditional"))
 
 outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
 
-# Standing in for the outcome block of a stacked sandwich, which a method
-# computes from the estimating equations of both steps.
-corrected <- vcov(outcome_mod) * 1.4
+# Written out literally, to show how the accessors read the block rather
+# than how it is computed. A method takes it from the estimating equations of
+# both steps, labeled with the outcome model's coefficient names.
+terms <- names(coef(outcome_mod))
+corrected <- matrix(
+  c(0.10, -0.03, -0.03, 0.15),
+  nrow = 2,
+  dimnames = list(terms, terms)
+)
 
 conditional <- as_conditional(new_ipw(
   estimand = "ate",

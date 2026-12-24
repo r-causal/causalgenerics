@@ -18,8 +18,8 @@
 #' @details
 #' These methods live here for the reason `print()` does. Two packages each
 #' registering `coef.ipw()` would collide in the shared S3 method table, and a
-#' caller writing against a result would then get whichever package was
-#' installed last rather than the contract.
+#' caller writing against a result would then get the method of whichever
+#' package's namespace was loaded last rather than the contract.
 #'
 #' Everything they read is part of the [new_ipw()] contract: the `estimates`
 #' frame, the `ipw_vcov` attribute attached to it, `estimand`, `outcome_mod`,
@@ -45,12 +45,14 @@
 #'
 #' The covariance the conditional reading reports is the block of the joint
 #' estimation that the fitting package attached with [new_ipw_model()], never
-#' the one the outcome model computed for itself. A model fitted as though its
-#' weights were fixed understates its uncertainty, because the weights were
-#' estimated from the same data, so there is nothing to fall back on when no
-#' corrected block is there. `vcov()` and `confint()` refuse the reading instead,
-#' and name which of the two ways the block can be missing they met. An outcome
-#' model that was never wrapped raises an error of class
+#' the one the outcome model computed for itself. That one treats the weights
+#' as fixed although they were estimated from the same data, so it is not the
+#' covariance of the two-step estimator and can be too small or too large
+#' depending on the estimand, as [new_ipw_model()] describes. There is
+#' therefore nothing to fall back on when no corrected block is there.
+#' `vcov()` and `confint()` refuse the reading instead, and name which of the
+#' two ways the block can be missing they met. An outcome model that was never
+#' wrapped raises an error of class
 #' `causalgenerics_no_conditional_vcov`, which the package that produced the
 #' result answers by wrapping the outcome model with [new_ipw_model()] before it
 #' builds the result. An outcome model that carries the wrapper class with no
@@ -150,7 +152,8 @@
 #'
 #' `coef()`, `vcov()`, and `confint()` raise an error of class
 #' `causalgenerics_invalid_argument_effects` when `effects` names neither
-#' reading, and when the result's own field does. They raise an error of class
+#' reading, or when `effects` is `NULL` and the result's own `effects` field
+#' names neither. They raise an error of class
 #' `causalgenerics_unsupported_reading_marginal` or
 #' `causalgenerics_unsupported_reading_conditional`, and of the general class
 #' `causalgenerics_unsupported_reading`, when `effects` names a reading the
@@ -261,9 +264,15 @@
 #'
 #' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
 #'
-#' # Standing in for the outcome block of a stacked sandwich, which a method
-#' # computes from the estimating equations of both steps.
-#' corrected <- vcov(outcome_mod) * 1.4
+#' # Written out literally, to show how the accessors read the block rather
+#' # than how it is computed. A method takes it from the estimating equations of
+#' # both steps, labeled with the outcome model's coefficient names.
+#' terms <- names(coef(outcome_mod))
+#' corrected <- matrix(
+#'   c(0.10, -0.03, -0.03, 0.15),
+#'   nrow = 2,
+#'   dimnames = list(terms, terms)
+#' )
 #'
 #' conditional <- as_conditional(new_ipw(
 #'   estimand = "ate",
@@ -436,8 +445,8 @@ estimand.ipw <- function(x, ...) {
 #' covariance is the block of the joint estimation that a fitting package
 #' attached with [new_ipw_model()]. A model that was not wrapped carries no such
 #' block, and its own covariance is not a substitute: it treats the weights as
-#' fixed when they were estimated from the same data, so it reports an
-#' uncertainty the coefficients do not have. The guard therefore runs before the
+#' fixed when they were estimated from the same data, so it is not the
+#' covariance of the two-step estimator. The guard therefore runs before the
 #' model is asked anything, since asking is the mistake.
 #'
 #' The block and the coefficients are paired by name, which is what

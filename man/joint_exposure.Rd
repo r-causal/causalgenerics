@@ -34,10 +34,14 @@ modification asks how the effect of one treatment differs across the levels
 of something else, which need not be a treatment and need not be anything an
 analysis could set; what comes back is one effect of that one treatment per
 subgroup, and a result reporting those carries the \code{group} column
-\code{\link[=new_ipw]{new_ipw()}} documents. Interaction asks what would happen under an
-intervention that sets both treatments at once; what comes back is one
-exposure with a cell per combination, reported against the reference cell.
-The packages that implement \code{\link[=ipw]{ipw()}} methods develop the distinction, in the
+\code{\link[=new_ipw]{new_ipw()}} documents. A joint intervention sets both treatments at once,
+and each cell of a joint exposure is one combination of treatment values, so
+contrasts between the cells describe joint treatment effects. Interaction is
+a further question about those contrasts: whether the effect of the two
+treatments together differs from what their separate effects imply, on a
+scale the analysis chooses. Crossing the treatments defines the cells those
+contrasts are built from and does not itself estimate interaction. The
+packages that implement \code{\link[=ipw]{ipw()}} methods develop the distinction, in the
 weights they fit and in the effects they report. What is settled here is the
 declaration all of them read.
 
@@ -56,12 +60,13 @@ factor component's reference level is the first of its \code{levels()}; any othe
 component's is the smallest of its values, which makes \code{0} the reference of a
 0/1 treatment and \code{FALSE} the reference of a logical one.
 
-Every cell of the crossing must be populated. A cell nobody falls in is a
-positivity violation rather than a small sample: the joint effect of the two
-treatments is not identified in those data, and no weight, contrast, or
-balance check over the crossing can be computed. Construction refuses it, as
-it refuses a component that never varies and a component with a missing
-value.
+Every cell of the crossing must be observed at least once in the supplied
+data. A cell nobody falls in leaves every contrast involving that cell with
+no observations to estimate it from, whether the cell is empty because of
+the sample or because that combination never occurs in the population, and
+an empty cell may indicate limited overlap. Construction refuses it, as it
+refuses a component that takes fewer than two observed values and a
+component with a missing value.
 
 The two components must also be named distinctly. The names are what tell the
 treatments apart in the cells, so one name used twice would label every cell
@@ -84,11 +89,29 @@ The declaration survives every operation that keeps the full set of cells,
 including \code{[}, \code{vctrs::vec_slice()}, \code{sort()}, and a round trip through a
 data frame, and it survives combining two joint exposures that declare the
 same crossing. Operations that narrow or rewrite the level set give it up and
-say so: \code{droplevels()}, \code{x[i, drop = TRUE]}, and \verb{levels<-} each warn and
-return a plain factor. So does combining a joint exposure with a factor, with
-a character vector, or with a joint exposure that declares a different
-crossing. Casting the other way is refused outright, because a crossing
-cannot be recovered from labels that merely look like one.
+say so: \code{droplevels()} and \code{x[i, drop = TRUE]} each warn and return a plain
+factor, whether or not a level would actually be dropped, and \verb{levels<-}
+warns and returns a plain factor with the new levels. Combining a joint
+exposure with a plain factor, or with a joint exposure that declares a
+different crossing, warns and produces a plain factor over the cells of both.
+Combining it with a character vector warns and produces a character vector.
+
+Each of those warnings carries the general class
+\code{causalgenerics_joint_exposure_downgrade} alongside a specific class naming
+what gave the declaration up:
+\code{causalgenerics_joint_exposure_dropped_levels} for \code{droplevels()} and
+\code{x[i, drop = TRUE]}, \code{causalgenerics_joint_exposure_replaced_levels} for
+\verb{levels<-}, \code{causalgenerics_joint_exposure_foreign_type} for a combine with a
+plain factor or a character vector, which records which of the two under
+\code{type}, and \code{causalgenerics_joint_exposure_incompatible_metadata} for a
+combine with a joint exposure that declares a different crossing.
+
+Casting into the class is refused outright, because a crossing cannot be
+recovered from labels that merely look like one. \code{vctrs::vec_cast()} of a
+factor or a character vector to a joint exposure, and of one joint exposure
+to another that declares a different crossing, raises the vctrs error of
+class \code{vctrs_error_incompatible_type}, which carries none of this package's
+classes.
 
 Two ways of combining escape all of that and give a bare factor without a
 word, because neither reaches a method this package can register.

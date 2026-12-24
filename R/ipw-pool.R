@@ -3,8 +3,8 @@
 #' @description
 #' `pool_ipw()` combines the [ipw()] results fitted to each of a set of multiply
 #' imputed datasets into a single result, by Rubin's rules. It takes a plain
-#' list of results or the `mira` object `mice::with()` returns, and gives back
-#' an object of class `ipw_pooled`.
+#' list of results or the `mira` object that `with()` returns for a mice `mids`
+#' object, and gives back an object of class `ipw_pooled`.
 #'
 #' @details
 #' Each result is estimated on one completed dataset and carries a standard
@@ -659,10 +659,10 @@ new_ipw_pooled <- function(
 
 #' The results a `fits` argument holds
 #'
-#' A `mira` is what `mice::with()` returns, and the fits are its `analyses`
-#' component, which is the only one read here. Reading it by class rather than
-#' by asking \pkg{mice} anything is what lets this package pool one without
-#' depending on it.
+#' A `mira` is what `with()` returns for a mice `mids` object, and the fits are
+#' its `analyses` component, which is the only one read here. Reading it by
+#' class rather than by asking \pkg{mice} anything is what lets this package
+#' pool one without depending on it.
 #'
 #' A single result is refused with its own message rather than through the
 #' element check below. An `ipw` object is itself a list, so the check would

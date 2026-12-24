@@ -2121,10 +2121,10 @@ test_that("as.data.frame() takes row.names and optional positionally", {
 
   # Partial matching reaches only the arguments before the dots, so an
   # abbreviation of one that sits after them is collected by the dots rather
-  # than being matched. `exponentiate` sat before the dots in 0.1.0, where `expon = TRUE`
-  # meant `exponentiate = TRUE`, so the abbreviation is refused rather than
-  # ignored: ignoring it would return the log-scale table the call asked to
-  # leave.
+  # than being matched. `exponentiate` sat before the dots in 0.1.0, where
+  # `expon = TRUE` meant `exponentiate = TRUE`, so the abbreviation is refused
+  # rather than ignored: ignoring it would return the log-scale table the call
+  # asked to leave.
   expect_error(
     as.data.frame(res, expon = TRUE),
     class = "causalgenerics_invalid_argument_..."

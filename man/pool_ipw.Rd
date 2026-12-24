@@ -79,8 +79,8 @@ argument read it the same way.}
 \description{
 \code{pool_ipw()} combines the \code{\link[=ipw]{ipw()}} results fitted to each of a set of multiply
 imputed datasets into a single result, by Rubin's rules. It takes a plain
-list of results or the \code{mira} object \code{mice::with()} returns, and gives back
-an object of class \code{ipw_pooled}.
+list of results or the \code{mira} object that \code{with()} returns for a mice \code{mids}
+object, and gives back an object of class \code{ipw_pooled}.
 }
 \details{
 Each result is estimated on one completed dataset and carries a standard

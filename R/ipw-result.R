@@ -1175,7 +1175,7 @@ check_flag <- function(value, arg, call = sys.call(-1)) {
 #' `exponentiate` sat before the dots of `as.data.frame.ipw()` in causalgenerics
 #' 0.1.0, where it was the fourth positional argument and partial matching
 #' reached it, so a call written against that signature as
-#' `as.data.frame(x, NULL, NULL, TRUE)` or `as.data.frame(x, exp = TRUE)` would
+#' `as.data.frame(x, NULL, FALSE, TRUE)` or `as.data.frame(x, exp = TRUE)` would
 #' otherwise return the log-scale table it asked to leave, with nothing to say
 #' so.
 #'

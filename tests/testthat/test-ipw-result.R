@@ -2120,8 +2120,8 @@ test_that("as.data.frame() takes row.names and optional positionally", {
   )
 
   # Partial matching reaches only the arguments before the dots, so an
-  # abbreviation of one that sits after them lands in the dots rather than being
-  # matched. `exponentiate` sat before the dots in 0.1.0, where `expon = TRUE`
+  # abbreviation of one that sits after them is collected by the dots rather
+  # than being matched. `exponentiate` sat before the dots in 0.1.0, where `expon = TRUE`
   # meant `exponentiate = TRUE`, so the abbreviation is refused rather than
   # ignored: ignoring it would return the log-scale table the call asked to
   # leave.
@@ -2180,10 +2180,22 @@ test_that("as.data.frame() refuses an unnamed argument in its dots", {
 test_that("as.data.frame() refuses an abbreviation of an argument after its dots", {
   # Every prefix of an argument after the dots is refused, including one such
   # as `conf` that would abbreviate two of them, since the method matches none
-  # of them partially and a caller who wrote one meant one of them.
+  # of them partially and a caller who wrote one meant one of them. The
+  # single letters `c` and `e` are the shortest prefixes, and `effect` is one
+  # character short of `effects`, so the two ends of the prefix rule are pinned
+  # as well as its middle.
   res <- ipw_result(binary_estimates())
 
-  for (abbreviation in c("exp", "conf", "eff", "conf.l", "ca")) {
+  for (abbreviation in c(
+    "exp",
+    "conf",
+    "eff",
+    "conf.l",
+    "ca",
+    "c",
+    "e",
+    "effect"
+  )) {
     args <- stats::setNames(list(TRUE), abbreviation)
     expect_error(
       do.call(as.data.frame, c(list(res), args)),

@@ -1171,12 +1171,13 @@ check_flag <- function(value, arg, call = sys.call(-1)) {
 #'
 #' The arguments the `as.data.frame()` methods add sit after the dots, so they
 #' are matched by their full names only, and an argument meant for one of them
-#' that is positional or abbreviated lands in the dots instead. `exponentiate`
-#' sat before the dots of `as.data.frame.ipw()` in causalgenerics 0.1.0, where
-#' it was the fourth positional argument and partial matching reached it, so a
-#' call written against that signature as `as.data.frame(x, NULL, NULL, TRUE)`
-#' or `as.data.frame(x, exp = TRUE)` would otherwise return the log-scale table
-#' it asked to leave, with nothing to say so.
+#' that is positional or abbreviated is collected by the dots instead.
+#' `exponentiate` sat before the dots of `as.data.frame.ipw()` in causalgenerics
+#' 0.1.0, where it was the fourth positional argument and partial matching
+#' reached it, so a call written against that signature as
+#' `as.data.frame(x, NULL, NULL, TRUE)` or `as.data.frame(x, exp = TRUE)` would
+#' otherwise return the log-scale table it asked to leave, with nothing to say
+#' so.
 #'
 #' Two kinds of dots are refused. An unnamed argument is always a caller's,
 #' since nothing in base R passes one to an `as.data.frame()` method. A named one

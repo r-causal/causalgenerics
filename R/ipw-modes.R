@@ -1,28 +1,37 @@
 #' The presentation mode of an inverse probability weighted result
 #'
 #' @description
-#' The two readings of a result, defined for the class [new_ipw()] constructs
-#' and for the pooled results [pool_ipw()] returns.
+#' The two presentation modes of a result, defined for the class [new_ipw()]
+#' constructs and for the pooled results [pool_ipw()] returns. This
+#' documentation also calls a mode a reading, after the `readings` field that
+#' records which modes a result supports.
 #'
-#' * `as_marginal()` returns the result reporting the causal contrast estimates.
-#' * `as_conditional()` returns the result presenting the outcome model's
-#'   coefficient surface.
+#' * `as_marginal()` selects the estimated causal contrasts.
+#' * `as_conditional()` selects the outcome model's coefficients.
+#'
+#' Both return a modified copy of the result without refitting either model.
 #'
 #' @details
-#' Both surfaces exist on an `ipw` result that supports both readings, so on one
-#' of those these generics record which one the result presents rather than
-#' computing anything. They set the `effects` field of the [new_ipw()] contract
-#' and read the `readings` field beside it, which makes them the supported way
-#' to move a result between the two readings: a caller writes
-#' `as_conditional(res)` rather than assigning to the field, and a result that
-#' does not support the reading asked for is refused rather than left recording
-#' one it has no surface for.
+#' On an `ipw` result these generics set the `effects` field of the [new_ipw()]
+#' contract, after checking the `readings` field beside it, and compute nothing.
+#' They are the supported way to change the mode of a result: a caller writes
+#' `as_conditional(res)` rather than assigning to the field, and a mode the
+#' result does not support is refused rather than recorded.
 #'
-#' The methods on `ipw` hold for a result that supports both readings, which is
-#' what a result records unless the package that built it said otherwise. Asking
-#' such a result for either reading is always answerable: the methods never
-#' error on one, asking twice says what asking once said, and a result that goes
-#' out to the other reading and back is the result that went in.
+#' Selecting a mode is not the same as having the inference it needs. The
+#' marginal estimates carry their standard errors in the `estimates` frame. The
+#' conditional coefficients can always be selected and printed on a result that
+#' supports that mode, but their standard errors, confidence intervals, and
+#' data-frame summary come from the corrected covariance a fitting package
+#' attaches with [new_ipw_model()]. Without it, [`vcov()`][ipw-accessors],
+#' [`confint()`][ipw-accessors], and `as.data.frame()` raise an error of class
+#' `causalgenerics_no_conditional_vcov`, and `print()` shows the coefficients
+#' with a note in place of standard errors.
+#'
+#' A result supports both modes unless the package that built it said
+#' otherwise. On such a result neither method errors, selecting a mode twice
+#' gives what selecting it once gave, and a result taken to the other mode and
+#' back is the result that went in.
 #'
 #' A result that supports one reading is refused the other rather than moved to
 #' it. The `readings` field says which ones a result can present, and a fitting
@@ -42,10 +51,10 @@
 #'
 #' The generics live here for the reason `print()` does. Two packages each
 #' registering `as_conditional.ipw()` would collide in the shared S3 method
-#' table, and a caller writing against a result would then get whichever package
-#' was installed last rather than the contract. There is no marginal or
-#' conditional reading of an object that is not an IPW result, so the default
-#' method signals an error rather than inventing one.
+#' table, and a caller writing against a result would then get the method of
+#' whichever package's namespace was loaded last rather than the contract.
+#' There is no marginal or conditional reading of an object that is not an IPW
+#' result, so the default method signals an error rather than inventing one.
 #'
 #' # The readings a pooled result carries
 #'
@@ -100,6 +109,11 @@
 #'   y = rep(c(0, 1, 1, 0, 1), 4)
 #' )
 #'
+#' wt_mod <- glm(z ~ x, family = binomial(), data = dat)
+#' ps <- fitted(wt_mod)
+#' wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
+#' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+#'
 #' # Written out literally, in the shape the `ipw()` return contract documents.
 #' estimates <- data.frame(
 #'   effect = "rd",
@@ -114,8 +128,8 @@
 #'
 #' res <- new_ipw(
 #'   estimand = "ate",
-#'   wt_mod = glm(z ~ x, family = binomial(), data = dat),
-#'   outcome_mod = glm(y ~ z, family = quasibinomial(), data = dat),
+#'   wt_mod = wt_mod,
+#'   outcome_mod = outcome_mod,
 #'   estimates = estimates,
 #'   se_method = "linearization",
 #'   fit = NULL
@@ -135,8 +149,8 @@
 #' # to it.
 #' marginal_only <- new_ipw(
 #'   estimand = "ate",
-#'   wt_mod = glm(z ~ x, family = binomial(), data = dat),
-#'   outcome_mod = glm(y ~ z, family = quasibinomial(), data = dat),
+#'   wt_mod = wt_mod,
+#'   outcome_mod = outcome_mod,
 #'   estimates = estimates,
 #'   se_method = "linearization",
 #'   fit = NULL,

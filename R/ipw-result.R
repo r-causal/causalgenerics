@@ -3,7 +3,11 @@
 #' @description
 #' `new_ipw()` is the low-level constructor for the object that every [ipw()]
 #' method returns. It is intended for package developers writing an `ipw()`
-#' method, not for end users, and it assumes its arguments are already validated.
+#' method, not for end users. It checks `effects` and `readings`, and the
+#' `effect` and `group` columns of `estimates`, as the arguments below describe;
+#' the fitting method is responsible for every other component, and for
+#' supplying labels that mean something, since an empty string passes the
+#' checks.
 #'
 #' @details
 #' The result layer is shared so that an IPW estimate reads the same way
@@ -13,8 +17,8 @@
 #' defining `print.ipw()` would collide in the shared S3 method table, which is
 #' the situation this package exists to prevent.
 #'
-#' The field names and their order are part of the contract, since callers read
-#' fields by name and print the object positionally. `fit` is present on every
+#' The component names and their order are part of the contract, since a caller
+#' may read a component by name or by position. `fit` is present on every
 #' path, including the ones that have no fitted variance object to report, and
 #' `effects` and `readings` are present whether or not the method that built the
 #' result named a mode or a set of readings.
@@ -77,10 +81,12 @@
 #' A conditional table has no rows labeled as ratios to pick out, so the link the
 #' outcome model was fitted with settles the question for the whole table: a
 #' `logit` link puts every coefficient on the log odds scale and a `log` link
-#' puts every coefficient on the log risk scale, and both are scales an
-#' exponential undoes. Every estimate moves and no term is relabeled, since a
-#' coefficient name names the term rather than the scale its estimate is
-#' reported on. Every other link raises an error of class
+#' puts every coefficient on the scale of the log of the conditional mean, and
+#' an exponential undoes both. Exponentiated, a `logit` coefficient is an odds
+#' ratio, and a `log` coefficient is a ratio of means, which is a risk ratio for
+#' a binary outcome and a rate ratio for a count. Every estimate moves and no
+#' term is relabeled, since a coefficient name names the term rather than the
+#' scale its estimate is reported on. Every other link raises an error of class
 #' `causalgenerics_exponentiate_link`, and of the classes
 #' `causalgenerics_invalid_argument_exponentiate` and
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients
@@ -171,9 +177,9 @@
 #' @param outcome_mod The fitted weighted outcome model.
 #' @param estimates A data frame of effect estimates, in the shape the return
 #'   value describes. It has to be a data frame, and it has to name each row's
-#'   effect measure in an `effect` column of strings or of factor levels, with a
-#'   measure named in every row, since every label the result reports is read
-#'   off that column. Anything else is refused with an error of class
+#'   effect measure in an `effect` column of strings or of factor levels with no
+#'   missing values, since every label the result reports is read off that
+#'   column. Anything else is refused with an error of class
 #'   `causalgenerics_invalid_argument_estimates`, and of the general class
 #'   `causalgenerics_invalid_argument`.
 #' @param se_method The standard error method that ran, such as `"mestimation"`
@@ -201,13 +207,16 @@
 #'   \item{`outcome_mod`}{The fitted outcome model.}
 #'   \item{`estimates`}{A data frame with one row per effect measure and the
 #'     following columns: `effect` (the measure name, as a character or factor
-#'     column naming a measure in every row, which the constructor requires),
+#'     column with no missing values, which the constructor requires),
 #'     `estimate` (point estimate), `std.err` (standard error), `z`
 #'     (z-statistic), `ci.lower` and `ci.upper` (confidence interval bounds),
-#'     `conf.level`, and `p.value`. For a categorical exposure the data frame
-#'     also has a `contrast` column, placed after `effect`, naming the
-#'     non-reference level and reference level of each contrast. A frame stored
-#'     against an earlier version of this contract names that column
+#'     and `p.value`. An optional `conf.level` column records the level the
+#'     stored bounds were built at; without it, `confint()` and
+#'     `as.data.frame()` rebuild the bounds from the estimate and its standard
+#'     error at the level they are asked for. For a categorical exposure the
+#'     data frame also has a `contrast` column, placed after `effect`, naming
+#'     the non-reference level and reference level of each contrast. A frame
+#'     stored against an earlier version of this contract names that column
 #'     `comparison`. The older name is read as an alias for the canonical one
 #'     wherever the column is read, so a result holding such a frame labels its
 #'     rows and reports its table exactly as one holding a `contrast` column
@@ -219,8 +228,8 @@
 #'     and no alias. Both optional columns are absent rather than constant when
 #'     the result reports one contrast or one group, since a column repeating a
 #'     single value down the table would read as a contrast or a subgroup that
-#'     was named. `group` must be character and must name a subgroup in every
-#'     row; the constructor refuses anything else with an error of class
+#'     was named. `group` must be character with no missing values; the
+#'     constructor refuses anything else with an error of class
 #'     `causalgenerics_invalid_argument_estimates`, and of the general class
 #'     `causalgenerics_invalid_argument`, since a label pasted from such a column
 #'     would relabel every row it keys without failing anywhere.}
@@ -257,6 +266,11 @@
 #'   y = rep(c(0, 1, 1, 0, 1), 4)
 #' )
 #'
+#' wt_mod <- glm(z ~ x, family = binomial(), data = dat)
+#' ps <- fitted(wt_mod)
+#' wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
+#' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+#'
 #' # Written out literally, in the shape the return contract documents. These
 #' # stand in for what an `ipw()` method would compute from the models below.
 #' estimates <- data.frame(
@@ -272,8 +286,8 @@
 #'
 #' res <- new_ipw(
 #'   estimand = "ate",
-#'   wt_mod = glm(z ~ x, family = binomial(), data = dat),
-#'   outcome_mod = glm(y ~ z, family = quasibinomial(), data = dat),
+#'   wt_mod = wt_mod,
+#'   outcome_mod = outcome_mod,
 #'   estimates = estimates,
 #'   se_method = "linearization",
 #'   fit = NULL
@@ -291,8 +305,8 @@
 #' # supports, and the other is refused rather than reported.
 #' marginal_only <- new_ipw(
 #'   estimand = "ate",
-#'   wt_mod = glm(z ~ x, family = binomial(), data = dat),
-#'   outcome_mod = glm(y ~ z, family = quasibinomial(), data = dat),
+#'   wt_mod = wt_mod,
+#'   outcome_mod = outcome_mod,
 #'   estimates = estimates,
 #'   se_method = "linearization",
 #'   fit = NULL,
@@ -465,9 +479,9 @@ print_effect_table <- function(estimates) {
 #' would leave a result that cannot be looked at at all. The coefficients are
 #' written on their own in that case, with a note saying what is missing, rather
 #' than beside the standard errors the model computed for itself: those treat the
-#' estimated weights as fixed and report an uncertainty the coefficients do not
-#' have, and a column of them under this heading would be read as the corrected
-#' ones.
+#' estimated weights as fixed, so they are not the standard errors of the
+#' two-step estimator, and a column of them under this heading would be read as
+#' the corrected ones.
 #'
 #' A model carrying the `ipw_model` class with no covariance behind it is refused
 #' instead, and the error travels out of `print()`. So is one whose block cannot
@@ -764,7 +778,9 @@ format_model_call <- function(mod) {
 #'   estimates. Standard errors, statistics, and p-values remain on the log
 #'   scale, and the `ipw_vcov` attribute is dropped rather than carried, since it
 #'   describes the estimates on the scale they were estimated on. Default is
-#'   `FALSE`.
+#'   `FALSE`. Like every argument after `...`, it must be supplied by name: a
+#'   fourth positional argument is absorbed by `...` and ignored, so
+#'   `as.data.frame(x, NULL, FALSE, TRUE)` reports the log scale.
 #' @param call The call to report a refusal against. A tidier that builds its
 #'   table by calling this method passes the call a user wrote, so the refusal
 #'   names the function they typed rather than the delegation behind it. The

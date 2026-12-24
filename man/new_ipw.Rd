@@ -42,9 +42,9 @@ weights.}
 
 \item{estimates}{A data frame of effect estimates, in the shape the return
 value describes. It has to be a data frame, and it has to name each row's
-effect measure in an \code{effect} column of strings or of factor levels, with a
-measure named in every row, since every label the result reports is read
-off that column. Anything else is refused with an error of class
+effect measure in an \code{effect} column of strings or of factor levels with no
+missing values, since every label the result reports is read off that
+column. Anything else is refused with an error of class
 \code{causalgenerics_invalid_argument_estimates}, and of the general class
 \code{causalgenerics_invalid_argument}.}
 
@@ -93,7 +93,9 @@ table, as the section above describes. The confidence bounds move with the
 estimates. Standard errors, statistics, and p-values remain on the log
 scale, and the \code{ipw_vcov} attribute is dropped rather than carried, since it
 describes the estimates on the scale they were estimated on. Default is
-\code{FALSE}.}
+\code{FALSE}. Like every argument after \code{...}, it must be supplied by name: a
+fourth positional argument is absorbed by \code{...} and ignored, so
+\code{as.data.frame(x, NULL, FALSE, TRUE)} reports the log scale.}
 
 \item{call}{The call to report a refusal against. A tidier that builds its
 table by calling this method passes the call a user wrote, so the refusal
@@ -110,13 +112,16 @@ weights.}
 \item{\code{outcome_mod}}{The fitted outcome model.}
 \item{\code{estimates}}{A data frame with one row per effect measure and the
 following columns: \code{effect} (the measure name, as a character or factor
-column naming a measure in every row, which the constructor requires),
+column with no missing values, which the constructor requires),
 \code{estimate} (point estimate), \code{std.err} (standard error), \code{z}
 (z-statistic), \code{ci.lower} and \code{ci.upper} (confidence interval bounds),
-\code{conf.level}, and \code{p.value}. For a categorical exposure the data frame
-also has a \code{contrast} column, placed after \code{effect}, naming the
-non-reference level and reference level of each contrast. A frame stored
-against an earlier version of this contract names that column
+and \code{p.value}. An optional \code{conf.level} column records the level the
+stored bounds were built at; without it, \code{confint()} and
+\code{as.data.frame()} rebuild the bounds from the estimate and its standard
+error at the level they are asked for. For a categorical exposure the
+data frame also has a \code{contrast} column, placed after \code{effect}, naming
+the non-reference level and reference level of each contrast. A frame
+stored against an earlier version of this contract names that column
 \code{comparison}. The older name is read as an alias for the canonical one
 wherever the column is read, so a result holding such a frame labels its
 rows and reports its table exactly as one holding a \code{contrast} column
@@ -128,8 +133,8 @@ names no contrasts, naming the subgroup each row was estimated in as a
 and no alias. Both optional columns are absent rather than constant when
 the result reports one contrast or one group, since a column repeating a
 single value down the table would read as a contrast or a subgroup that
-was named. \code{group} must be character and must name a subgroup in every
-row; the constructor refuses anything else with an error of class
+was named. \code{group} must be character with no missing values; the
+constructor refuses anything else with an error of class
 \code{causalgenerics_invalid_argument_estimates}, and of the general class
 \code{causalgenerics_invalid_argument}, since a label pasted from such a column
 would relabel every row it keys without failing anywhere.}
@@ -157,7 +162,11 @@ in the conditional one.
 \description{
 \code{new_ipw()} is the low-level constructor for the object that every \code{\link[=ipw]{ipw()}}
 method returns. It is intended for package developers writing an \code{ipw()}
-method, not for end users, and it assumes its arguments are already validated.
+method, not for end users. It checks \code{effects} and \code{readings}, and the
+\code{effect} and \code{group} columns of \code{estimates}, as the arguments below describe;
+the fitting method is responsible for every other component, and for
+supplying labels that mean something, since an empty string passes the
+checks.
 }
 \details{
 The result layer is shared so that an IPW estimate reads the same way
@@ -167,8 +176,8 @@ registered against the class rather than writing its own. Two packages each
 defining \code{print.ipw()} would collide in the shared S3 method table, which is
 the situation this package exists to prevent.
 
-The field names and their order are part of the contract, since callers read
-fields by name and print the object positionally. \code{fit} is present on every
+The component names and their order are part of the contract, since a caller
+may read a component by name or by position. \code{fit} is present on every
 path, including the ones that have no fitted variance object to report, and
 \code{effects} and \code{readings} are present whether or not the method that built the
 result named a mode or a set of readings.
@@ -231,10 +240,12 @@ would describe neither the table it sits on nor anything else.
 A conditional table has no rows labeled as ratios to pick out, so the link the
 outcome model was fitted with settles the question for the whole table: a
 \code{logit} link puts every coefficient on the log odds scale and a \code{log} link
-puts every coefficient on the log risk scale, and both are scales an
-exponential undoes. Every estimate moves and no term is relabeled, since a
-coefficient name names the term rather than the scale its estimate is
-reported on. Every other link raises an error of class
+puts every coefficient on the scale of the log of the conditional mean, and
+an exponential undoes both. Exponentiated, a \code{logit} coefficient is an odds
+ratio, and a \code{log} coefficient is a ratio of means, which is a risk ratio for
+a binary outcome and a rate ratio for a count. Every estimate moves and no
+term is relabeled, since a coefficient name names the term rather than the
+scale its estimate is reported on. Every other link raises an error of class
 \code{causalgenerics_exponentiate_link}, and of the classes
 \code{causalgenerics_invalid_argument_exponentiate} and
 \code{causalgenerics_invalid_argument}, rather than exponentiating coefficients
@@ -325,6 +336,11 @@ dat <- data.frame(
   y = rep(c(0, 1, 1, 0, 1), 4)
 )
 
+wt_mod <- glm(z ~ x, family = binomial(), data = dat)
+ps <- fitted(wt_mod)
+wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
+outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+
 # Written out literally, in the shape the return contract documents. These
 # stand in for what an `ipw()` method would compute from the models below.
 estimates <- data.frame(
@@ -340,8 +356,8 @@ estimates <- data.frame(
 
 res <- new_ipw(
   estimand = "ate",
-  wt_mod = glm(z ~ x, family = binomial(), data = dat),
-  outcome_mod = glm(y ~ z, family = quasibinomial(), data = dat),
+  wt_mod = wt_mod,
+  outcome_mod = outcome_mod,
   estimates = estimates,
   se_method = "linearization",
   fit = NULL
@@ -359,8 +375,8 @@ as.data.frame(res, conf.int = TRUE, exponentiate = TRUE)
 # supports, and the other is refused rather than reported.
 marginal_only <- new_ipw(
   estimand = "ate",
-  wt_mod = glm(z ~ x, family = binomial(), data = dat),
-  outcome_mod = glm(y ~ z, family = quasibinomial(), data = dat),
+  wt_mod = wt_mod,
+  outcome_mod = outcome_mod,
   estimates = estimates,
   se_method = "linearization",
   fit = NULL,

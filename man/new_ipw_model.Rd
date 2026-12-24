@@ -41,16 +41,17 @@ assumes its arguments are already validated.
 \details{
 The covariance a weighted outcome model reports for itself treats its weights
 as fixed constants, although they were estimated from the same data. For an
-\code{lm()} or \code{glm()} fit that covariance is ordinarily model-based rather than
-robust, and it is not the covariance of the two-step estimator: it can be too
-small or too large, with no guaranteed direction. A robust sandwich variance
-that treats the weights as fixed is not that covariance either. In large
-samples it is conservative for the ATE when the weighting model is correctly
-specified and fitted by maximum likelihood, and for the ATT it can be too
-small or too large (Reifeis and Hudgens, 2022). A method that solves the
-estimating equations of both steps as one stacked system has the covariance
-that accounts for both on hand, and wrapping the model is how that block
-reaches a caller who writes \code{vcov(result$outcome_mod)}.
+\code{lm()} or \code{glm()} fit the model's own covariance is ordinarily model-based
+rather than robust, and it is not the covariance of the two-step estimator:
+it can be too small or too large, with no guaranteed direction. A robust
+sandwich variance that treats the weights as fixed is not the covariance of
+the two-step estimator either. In large samples the robust variance is
+conservative for the ATE when the weighting model is correctly specified and
+fitted by maximum likelihood, and for the ATT it can be too small or too
+large (Reifeis and Hudgens, 2022). A method that solves the estimating
+equations of both steps as one stacked system has the covariance that
+accounts for both on hand, and wrapping the model is how that block reaches a
+caller who writes \code{vcov(result$outcome_mod)}.
 
 The wrapper is two changes and no more: \code{"ipw_model"} is prepended to the
 model's class vector, and the matrix is attached as the \code{ipw_vcov} attribute.

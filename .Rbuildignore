@@ -16,3 +16,4 @@
 ^CRAN-SUBMISSION$
 ^\.braid\.toml$
 ^\.braid-project$
+^HANDOFF\.md$

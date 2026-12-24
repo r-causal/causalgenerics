@@ -2120,10 +2120,15 @@ test_that("as.data.frame() takes row.names and optional positionally", {
   )
 
   # Partial matching reaches only the arguments before the dots, so an
-  # abbreviation of one that sits after them is swallowed by the dots rather
-  # than matched. `expon` is therefore not `exponentiate`, and a table asked for
-  # that way is the table asked for with no arguments at all.
-  expect_identical(as.data.frame(res, expon = TRUE), as.data.frame(res))
+  # abbreviation of one that sits after them lands in the dots rather than being
+  # matched. `exponentiate` sat before the dots in 0.1.0, where `expon = TRUE`
+  # meant `exponentiate = TRUE`, so the abbreviation is refused rather than
+  # ignored: ignoring it would return the log-scale table the call asked to
+  # leave.
+  expect_error(
+    as.data.frame(res, expon = TRUE),
+    class = "causalgenerics_invalid_argument_..."
+  )
 })
 
 test_that("as.data.frame() ignores further arguments", {
@@ -2169,6 +2174,50 @@ test_that("as.data.frame() refuses an unnamed argument in its dots", {
       error = identity
     )),
     entry
+  )
+})
+
+test_that("as.data.frame() refuses an abbreviation of an argument after its dots", {
+  # Every prefix of an argument after the dots is refused, including one such
+  # as `conf` that would abbreviate two of them, since the method matches none
+  # of them partially and a caller who wrote one meant one of them.
+  res <- ipw_result(binary_estimates())
+
+  for (abbreviation in c("exp", "conf", "eff", "conf.l", "ca")) {
+    args <- stats::setNames(list(TRUE), abbreviation)
+    expect_error(
+      do.call(as.data.frame, c(list(res), args)),
+      class = "causalgenerics_invalid_argument_..."
+    )
+    expect_error(
+      do.call(as.data.frame, c(list(res), args)),
+      class = "causalgenerics_invalid_argument"
+    )
+  }
+  expect_snapshot(error = TRUE, as.data.frame(res, exp = TRUE))
+  expect_snapshot(error = TRUE, as.data.frame(res, conf = 0.9))
+
+  # A named extra that abbreviates nothing after the dots is the generic's, and
+  # stays accepted.
+  expect_identical(
+    as.data.frame(res, stringsAsFactors = FALSE, check.names = TRUE),
+    as.data.frame(res)
+  )
+})
+
+test_that("as.data.frame() reads its dots without evaluating them", {
+  # The dots are checked by name, so an extra the method ignores is never
+  # evaluated, and an empty trailing argument is refused as an unnamed one
+  # rather than failing in base R with an unclassed error.
+  res <- ipw_result(binary_estimates())
+
+  expect_identical(
+    as.data.frame(res, cg_unused = stop("evaluated")),
+    as.data.frame(res)
+  )
+  expect_error(
+    as.data.frame(res, NULL, FALSE, ),
+    class = "causalgenerics_invalid_argument_..."
   )
 })
 

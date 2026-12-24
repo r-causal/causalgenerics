@@ -33,7 +33,9 @@ This is a helper rather than a method, and it cannot become one. vctrs
 resolves \code{vec_ptype2()} with an exact lookup on \code{class(x)[[1]]} and never
 walks the rest of the class vector, so a method registered on \code{causal_wts} is
 never found for a concrete subclass. Each package therefore keeps its own
-\verb{vec_ptype2.<cls>.<cls>} method and calls this from inside it:
+\verb{vec_ptype2.<cls>.<cls>} method, and that method can call this from inside
+it. For a class \code{bw} built by a constructor \code{new_bw()}, with a warning helper
+of its own, that would read:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{vec_ptype2.bw.bw <- function(x, y, ...) \{
   causal_wts_ptype2(
@@ -61,12 +63,12 @@ downstream disagree on the class of that condition and on whether the
 downgrade warns at all, so choosing one here would break them.
 
 The scope is one pairing and one rule, which is as much as the concrete
-classes share. A class that checks nothing beyond the estimand hands over its
-whole method, as \code{balancing} does. A class that checks further metadata can
-use this for the estimand alone and keep its own control flow: \code{propensity}
-compares five more fields after the estimand, each with its own message and
-its own bail-out. Such a caller can pass a sentinel as \code{ptype} and carry on
-with its remaining checks when that sentinel comes back.
+classes share. A class that checks nothing beyond the estimand can hand over
+its whole method, as in the example above. A class that compares further
+metadata after the estimand, each field with its own message and its own
+bail-out, can use this for the estimand alone and keep its own control flow.
+Such a caller can pass a sentinel as \code{ptype} and carry on with its remaining
+checks when that sentinel comes back.
 }
 \examples{
 ate <- new_causal_wts(c(1.2, 0.8), subclass = "my_wts", estimand = "ate")

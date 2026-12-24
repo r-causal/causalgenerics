@@ -12,7 +12,9 @@
 #' resolves `vec_ptype2()` with an exact lookup on `class(x)[[1]]` and never
 #' walks the rest of the class vector, so a method registered on `causal_wts` is
 #' never found for a concrete subclass. Each package therefore keeps its own
-#' `vec_ptype2.<cls>.<cls>` method and calls this from inside it:
+#' `vec_ptype2.<cls>.<cls>` method, and that method can call this from inside
+#' it. For a class `bw` built by a constructor `new_bw()`, with a warning helper
+#' of its own, that would read:
 #'
 #' ```r
 #' vec_ptype2.bw.bw <- function(x, y, ...) {
@@ -41,12 +43,12 @@
 #' downgrade warns at all, so choosing one here would break them.
 #'
 #' The scope is one pairing and one rule, which is as much as the concrete
-#' classes share. A class that checks nothing beyond the estimand hands over its
-#' whole method, as `balancing` does. A class that checks further metadata can
-#' use this for the estimand alone and keep its own control flow: `propensity`
-#' compares five more fields after the estimand, each with its own message and
-#' its own bail-out. Such a caller can pass a sentinel as `ptype` and carry on
-#' with its remaining checks when that sentinel comes back.
+#' classes share. A class that checks nothing beyond the estimand can hand over
+#' its whole method, as in the example above. A class that compares further
+#' metadata after the estimand, each field with its own message and its own
+#' bail-out, can use this for the estimand alone and keep its own control flow.
+#' Such a caller can pass a sentinel as `ptype` and carry on with its remaining
+#' checks when that sentinel comes back.
 #'
 #' @param x,y The two weight vectors being combined, as passed to
 #'   `vec_ptype2()`.

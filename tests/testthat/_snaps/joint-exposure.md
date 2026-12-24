@@ -46,13 +46,13 @@
       Error in `joint_exposure()`:
       ! `exercise` admits a missing exposure, and an observation whose exposure is unknown falls in no cell of the crossing; drop or recover those observations, and any `NA` the component declares as a level, before declaring the joint exposure.
 
-# the empty-cell refusal names the cell and the positivity failure
+# the empty-cell refusal names the cell and what it leaves unestimable
 
     Code
       joint_exposure(qsmk = never_both, exercise = exercise)
     Condition
       Error in `joint_exposure()`:
-      ! Nothing in these data falls in the cell "qsmk = 1, exercise = yes", so the crossing violates positivity and the joint effect of the two treatments is not identified here; coarsen a component or restrict the analysis to the cells that are populated.
+      ! Nothing in these data falls in the cell "qsmk = 1, exercise = yes", so every contrast involving that cell has no observations to be estimated from; coarsen a component or restrict the analysis to the cells that are observed.
 
 # the printed and formatted forms are recorded
 

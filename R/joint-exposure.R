@@ -148,8 +148,8 @@ joint_exposure <- function(...) {
   }
 
   # Settled before the crossing is built, so that a caller who passed one column
-  # twice is sent to name the second treatment rather than told that the cells
-  # the duplicate leaves empty violate positivity.
+  # twice is sent to name the second treatment rather than told about the cells
+  # the duplicate leaves empty.
   if (identical(component_names[[1L]], component_names[[2L]])) {
     stop_joint_exposure_shared_name(component_names[[1L]])
   }
@@ -170,8 +170,8 @@ joint_exposure <- function(...) {
     # observations an ordinary code and hides them from `anyNA()`. Those rows
     # still have no known exposure, and the cell the crossing would write for
     # them names an absence rather than a treatment; when nobody falls in that
-    # cell, the check below would refuse the crossing for a positivity failure
-    # and send the caller to fix a component that is not the problem.
+    # cell, the check below would refuse the crossing for an empty cell and
+    # send the caller to fix a component that is not the problem.
     declares_na <- is.factor(component) && anyNA(levels(component))
     if (anyNA(component) || declares_na) {
       stop_joint_exposure_missing_value(name)

@@ -367,7 +367,7 @@ test_that("the shared-name refusal states the contract", {
 
 test_that("the same component passed twice refuses on the name", {
   # Passing one column twice is how a caller meets this by accident, and the
-  # crossing it declares leaves every off-diagonal cell empty, so the positivity
+  # crossing it declares leaves every off-diagonal cell empty, so the empty-cell
   # refusal applies on its own terms. It would be the wrong answer: it names
   # cells like "qsmk = 0, qsmk = 1", which read as nonsense rather than as cells,
   # and it sends the caller to coarsen a component or restrict the analysis when
@@ -555,7 +555,7 @@ test_that("the declared-NA-level refusal states the contract", {
 
 test_that("an unpopulated NA level refuses as a missing value", {
   # Here the `NA` level is declared and nothing falls in it, so the crossing does
-  # have empty cells and the positivity refusal would fire on its own terms. It
+  # have empty cells and the empty-cell refusal would fire on its own terms. It
   # would be the wrong answer twice over: the cells are empty because the level
   # should not be there, and a caller told to coarsen a component or restrict the
   # analysis has been sent to fix something that is not broken.
@@ -628,10 +628,9 @@ test_that("both components are checked whichever position the fault is in", {
 test_that("joint_exposure() refuses a crossing with an empty cell", {
   # Both components vary, so nothing about either one on its own is wrong. What
   # is wrong is the crossing: nobody in these data both quit and exercises, so
-  # the joint effect of the two exposures is not identified here and no weight,
-  # no contrast, and no balance check over the crossing can be computed. This is
-  # a positivity violation, and the refusal has to say so rather than report a
-  # level count.
+  # every contrast involving that cell has no observations to be estimated from.
+  # The refusal has to say so rather than report a level count, and it claims
+  # no positivity violation, since a sample can leave a cell empty by chance.
   never_both <- c(0, 1, 0, 0, 1, 0)
   exercise <- c("no", "no", "yes", "yes", "no", "yes")
 
@@ -645,7 +644,7 @@ test_that("joint_exposure() refuses a crossing with an empty cell", {
   )
 })
 
-test_that("the empty-cell refusal names the cell and the positivity failure", {
+test_that("the empty-cell refusal names the cell and what it leaves unestimable", {
   never_both <- c(0, 1, 0, 0, 1, 0)
   exercise <- c("no", "no", "yes", "yes", "no", "yes")
   cnd <- tryCatch(
@@ -657,7 +656,8 @@ test_that("the empty-cell refusal names the cell and the positivity failure", {
   # them without parsing the message for them.
   expect_identical(cnd$cells, "qsmk = 1, exercise = yes")
   expect_true(grepl("qsmk = 1, exercise = yes", conditionMessage(cnd)))
-  expect_true(grepl("identified", conditionMessage(cnd)))
+  expect_true(grepl("no observations", conditionMessage(cnd)))
+  expect_false(grepl("positivity", conditionMessage(cnd)))
 
   expect_snapshot(
     error = TRUE,

@@ -530,17 +530,21 @@ stop_joint_exposure_missing_value <- function(component, call = sys.call(-1)) {
 
 # Signal that the crossing declares a cell nothing in the data falls in. Both
 # components may vary and the fault still be here: what is wrong is the joint
-# distribution, not either margin. That is a positivity violation, so the message
-# says so rather than reporting a count of levels. The cells are a field as well
-# as part of the sentence, so a handler reports them without parsing it.
+# distribution in these data, not either margin. The message says what an empty
+# cell costs, which is every contrast involving it, rather than reporting a
+# count of levels, and it claims no positivity violation, since a sample can
+# leave a cell empty by chance when every combination occurs in the population.
+# The cells are a field as well as part of the sentence, so a handler reports
+# them without parsing it.
 stop_joint_exposure_empty_cell <- function(cells, call = sys.call(-1)) {
   message <- paste0(
     "Nothing in these data falls in the ",
     if (length(cells) == 1L) "cell " else "cells ",
     format_series(encodeString(cells, quote = '"')),
-    ", so the crossing violates positivity and the joint effect of the two ",
-    "treatments is not identified here; coarsen a component or restrict the ",
-    "analysis to the cells that are populated."
+    ", so every contrast involving ",
+    if (length(cells) == 1L) "that cell" else "those cells",
+    " has no observations to be estimated from; coarsen a component or ",
+    "restrict the analysis to the cells that are observed."
   )
   stop(errorCondition(
     message,

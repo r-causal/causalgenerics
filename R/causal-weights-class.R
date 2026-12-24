@@ -15,11 +15,23 @@
 #' a single non-empty string. Anything else would change the length of the class
 #' vector or name a class that no method can be registered against.
 #'
+#' That shape, rather than this constructor, is what the shared methods rely on.
+#' Every method registered against `causal_wts` dispatches on the class vector
+#' and reads metadata off the attributes, so a concrete constructor may call
+#' `vctrs::new_vctr()` itself, over a double vector with
+#' `class = c(subclass, "causal_wts")` and `inherit_base_type = TRUE`. The
+#' object it builds is identical to the one `new_causal_wts()` returns for the
+#' same arguments and inherits everything described below. `new_causal_wts()`
+#' is the route that checks `subclass` and `x` before building.
+#'
 #' The dots carry whatever metadata the concrete class records, such as the
 #' estimand or the exposure groups. This constructor neither names nor types
-#' those fields. A field passed as `NULL` leaves its attribute absent rather than
-#' recording a `NULL`, which is what lets a concrete constructor default its
-#' metadata to `NULL` and pass it straight through.
+#' those fields. One name is fixed nonetheless: the estimand has to be stored as
+#' the `estimand` attribute, since that is the attribute the `estimand()` and
+#' `estimand<-()` methods for `causal_wts` read and write. A field passed as
+#' `NULL` leaves its attribute absent rather than recording a `NULL`, which is
+#' what lets a concrete constructor default its metadata to `NULL` and pass it
+#' straight through.
 #'
 #' The abstract layer reaches well past construction. A concrete class inherits
 #' the metadata accessors [is_causal_wt()], [estimand()], and [estimand<-()],

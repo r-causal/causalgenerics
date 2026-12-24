@@ -32,11 +32,23 @@ every method registered against the abstract one. \code{subclass} must therefore
 a single non-empty string. Anything else would change the length of the class
 vector or name a class that no method can be registered against.
 
+That shape, rather than this constructor, is what the shared methods rely on.
+Every method registered against \code{causal_wts} dispatches on the class vector
+and reads metadata off the attributes, so a concrete constructor may call
+\code{vctrs::new_vctr()} itself, over a double vector with
+\code{class = c(subclass, "causal_wts")} and \code{inherit_base_type = TRUE}. The
+object it builds is identical to the one \code{new_causal_wts()} returns for the
+same arguments and inherits everything described below. \code{new_causal_wts()}
+is the route that checks \code{subclass} and \code{x} before building.
+
 The dots carry whatever metadata the concrete class records, such as the
 estimand or the exposure groups. This constructor neither names nor types
-those fields. A field passed as \code{NULL} leaves its attribute absent rather than
-recording a \code{NULL}, which is what lets a concrete constructor default its
-metadata to \code{NULL} and pass it straight through.
+those fields. One name is fixed nonetheless: the estimand has to be stored as
+the \code{estimand} attribute, since that is the attribute the \code{estimand()} and
+\verb{estimand<-()} methods for \code{causal_wts} read and write. A field passed as
+\code{NULL} leaves its attribute absent rather than recording a \code{NULL}, which is
+what lets a concrete constructor default its metadata to \code{NULL} and pass it
+straight through.
 
 The abstract layer reaches well past construction. A concrete class inherits
 the metadata accessors \code{\link[=is_causal_wt]{is_causal_wt()}}, \code{\link[=estimand]{estimand()}}, and \code{\link[=estimand<-]{estimand<-()}},

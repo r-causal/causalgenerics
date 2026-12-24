@@ -1,425 +1,203 @@
 # causalgenerics 0.2.0
 
-* `confint()` on an `ipw` and on an `ipw_pooled` result now reads the stored
-  confidence level as a property of the `estimates` frame rather than of a row.
-  The limits the frame stores are returned when every row records the level
-  asked for, and every row is rebuilt from the estimate and its standard error
-  otherwise; a row that records the level asked for while its neighbors record
-  another one is rebuilt with them. That is the rule `as.data.frame()` has
-  always reported its bounds by, and the two now agree: the level names itself
-  in the column headings of a matrix and in the argument that built a table, and
-  neither says which rows were stored and which rebuilt, so a surface built by
-  two rules reported two kinds of interval under one heading with nothing on it
-  to say which was which. Only a frame whose rows disagree about the level is
-  affected, which no `ipw()` method in the ecosystem produces; a result built at
-  one level reports the same numbers it did.
+## Breaking changes
 
-* `as.data.frame()` on an `ipw` and on an `ipw_pooled` result now sets the row
-  names of the table it returns from `row.names` itself, rather than handing the
-  argument to `data.frame()`. A length-one value was read there as the name or
-  the position of a column to take the row names from, and that column was
-  dropped on the way, so `as.data.frame(result, row.names = "term")` on a
-  three-row table returned a table with the terms in its row names and no `term`
-  column, or failed with a message about duplicate row names. A caller who names
-  one row of a longer table has written a length mismatch and is now told so.
+No package on CRAN depended on causalgenerics 0.1.0.
 
-* `as.data.frame()` and `pool_ipw()` now read the optional `conf.level` column
-  of an `estimates` frame by exact name. A frame whose `$` is stricter than a
-  plain data frame's, as it is for a tibble, warned about a column the contract
-  never required whenever the bounds of a frame that carries no level were
-  reported.
+* `as.data.frame()` on an `ipw` result now returns a tidier-shaped table of the
+  effect estimates rather than a copy of the `estimates` component. Its columns
+  are `term`, `contrast` when the result names contrasts, `group` when it names
+  subgroups, `estimate`, `std.error`, `statistic`, and `p.value`. The storage
+  names `effect`, `std.err`, and `z` no longer appear, and neither do
+  `ci.lower`, `ci.upper`, and `conf.level`. Use the new `conf.int = TRUE` to
+  append `conf.low` and `conf.high`, and `conf.level` to choose the level they
+  report. The stored bounds are returned when every row records the level asked
+  for; otherwise the normal approximation is built from the estimate and its
+  standard error. `exponentiate = TRUE` still moves the `log(rr)` and `log(or)`
+  rows to their natural scale and relabels them `rr` and `or`. The `estimates`
+  component itself is unchanged and is still available as `result$estimates`.
 
-* `as.data.frame()` on an `ipw` and on an `ipw_pooled` result gains a trailing
-  `call` argument, after `effects` and past the dots, naming the call its
-  refusals report against. A tidier in a fitting package builds its table by
-  calling this method, so a bad `conf.level`, `conf.int`, `exponentiate`, or
-  `effects` was reported against `as.data.frame()`, a delegation the user never
-  typed; such a tidier now passes the call it was given and every check on the
-  path names it. The default is the method's own call, so a direct call reports
-  what it always did.
+* The column that names the contrasts of a categorical exposure is now
+  `contrast` rather than `comparison`, in the `estimates` frame `new_ipw()`
+  takes and in the table `as.data.frame()` returns. `contrast` is the name
+  `mice::pool()` and marginaleffects use for the same column. The old name is
+  still read as an alias wherever the column is read, so existing results
+  label and report their rows as before. An `ipw()` method should write
+  `contrast`.
 
-* `vcov()` and `confint()` on the conditional reading of a result now say that
-  an outcome model "reports no coefficients" when it has none, rather than that
-  it reports unnamed ones. Both models answer `NULL` to `names(coef())`, and the
-  wording for the unnamed one sent a caller looking for names to put on a
-  surface with no entries to name. The condition is unchanged in class,
-  `causalgenerics_conditional_vcov_mismatch` and the general
-  `causalgenerics_no_vcov`, and carries the coefficient count as a field.
+* The arguments `as.data.frame()` adds on `ipw` and `ipw_pooled` results
+  (`conf.int`, `conf.level`, `exponentiate`, `effects`, and `call`) now come
+  after `...` and must be written by their full names. In 0.1.0 `exponentiate`
+  came before the dots, so it could be passed by position or abbreviated. Those
+  calls are now errors of class `causalgenerics_invalid_argument` rather than
+  silently returning the log-scale table: `as.data.frame()` refuses any unnamed
+  argument in `...` and any named one whose name is a prefix of an argument
+  after the dots. Replace `as.data.frame(x, NULL, FALSE, TRUE)` and
+  `as.data.frame(x, exp = TRUE)` with `as.data.frame(x, exponentiate = TRUE)`.
+  Other named arguments in `...`, such as the `stringsAsFactors` that
+  `data.frame()` passes, are still accepted and ignored.
 
-* `vcov()` and `confint()` on the conditional reading now refuse a corrected
-  covariance that has to be reordered when a coefficient name is repeated, with
-  the same `causalgenerics_conditional_vcov_mismatch` class. The block and the
-  coefficients are paired as sets, and a set says nothing about how often a name
-  appears in it, so a block in another order whose labels repeat was reordered
-  by name and reached the first entry each name matched: it reported one
-  coefficient's variance twice and dropped the other's, in a matrix of the right
-  size under the right labels. A block already in coefficient order is still
-  reported as it was attached, since nothing is indexed there and nothing can be
-  misplaced.
+* `as.data.frame()` now requires `exponentiate` to be a single `TRUE` or
+  `FALSE`. In 0.1.0 a number such as `exponentiate = 1` exponentiated the
+  ratios; it is now an error of class `causalgenerics_invalid_argument`. The
+  new `conf.int` must also be a single `TRUE` or `FALSE`, and `conf.level` a
+  single number between 0 and 1.
 
-* `new_ipw()` now checks the `estimates` component it is handed. It has to be a
-  data frame, and it has to name each row's effect measure in an `effect` column
-  of strings or of factor levels, with a measure named in every row; anything
-  else is refused with an error of class
-  `causalgenerics_invalid_argument_estimates`, and of the general class
-  `causalgenerics_invalid_argument`. Every surface of a result reports from that
-  frame and each of them begins by reading that column, so a component of
-  another shape reached them as a subscript error about the column that failed
-  rather than about the argument that was wrong, and which surface a caller met
-  first depended on what they asked the result for. A missing measure was
-  accepted where a missing subgroup was not: it pasted into a label reading
-  `"NA"`, and two of them pasted into the same label, which left `coef()` naming
-  two elements the same thing and `vcov()` repeating a name down both of its
-  dimnames. A factor is accepted beside a character column, since the labels
-  come off it as strings either way and a frame written when `data.frame()`
-  coded its strings as factors is a frame a caller still has in hand.
+* `new_ipw()` now checks the `estimates` frame it is given. It must be a data
+  frame with an `effect` column of strings or factor levels and no missing
+  values, and an optional `group` column must be character with no missing
+  values. Anything else is an error of class
+  `causalgenerics_invalid_argument_estimates`. It also checks its new `effects`
+  and `readings` arguments (see below). In 0.1.0 `new_ipw()` stored whatever it
+  was given.
 
-* `new_ipw()` gains a `readings` field, the eighth and last of the result
-  contract, recording which of the two readings a result supports. Both
-  surfaces exist on most results and not on all of them: an exposure that
-  enters the outcome model through several columns has no single coefficient to
-  read as the conditional effect, so a package that builds such a result records
-  the reading it can answer for, and the mode the result records has to be one
-  of them. Asking a result for a reading it does not support is refused with an
-  error of class `causalgenerics_unsupported_reading_marginal` or
-  `causalgenerics_unsupported_reading_conditional`, and of the general class
-  `causalgenerics_unsupported_reading`, which carries the reading asked for and
-  the set the result records as fields. The refusal is raised wherever a reading
-  is named: by `as_marginal()` and `as_conditional()`, which are no longer total
-  on the class, and by the `effects` argument of `coef()`, `vcov()`,
-  `confint()`, and `as.data.frame()`. `as.data.frame()` itself gains that
-  `effects` argument and now presents the reading the result records rather than
-  the effects table in either reading: the conditional reading reports the
-  outcome model's coefficients, with the standard errors the corrected
-  covariance implies, under the headings the pooled table uses for the same
-  reading. A result stored before the field existed records no set and is read
-  as supporting both, so an older result and a result built today behave the
-  same way. `pool_ipw()` honors the field too: it reads the readings the
-  results declare before either surface, so a set whose results support one
-  reading pools that one alone. Naming the other refuses the call with the same
-  error a result raises directly, and leaving `effects` at `NULL` pools the
-  reading the results record and puts that refusal on `alternate` as the reason
-  the other has no frames, so `as_marginal()` or `as_conditional()` on the
-  pooled result raises `causalgenerics_pool_missing_surface_marginal` or
-  `causalgenerics_pool_missing_surface_conditional` carrying it.
+* The object `new_ipw()` returns now has eight components rather than six:
+  `effects` and `readings` follow `fit`. The first six are unchanged in name
+  and position. Code that tests the length or the names of a result needs
+  updating.
 
-* New exposure-type machinery gives the ecosystem one reading of whether an
-  exposure is binary, categorical, or continuous. `detect_exposure_type()`
-  classifies a vector, `match_exposure_type()` resolves the type a caller
-  declared against the types a function supports, `check_forced_type()` refuses
-  a declaration the data cannot carry, and `observed_values()`,
-  `has_two_levels()`, and `is_categorical()` are the readings those are built
-  from. The classification was duplicated as an internal in four packages, and
-  the copies had drifted: two of them counted a missing value as a level of its
-  own, which reads a binary exposure recorded with any missingness as a
-  three-level one and takes it off the binary path entirely. The reading here
-  counts only the values an exposure is observed at, so a single-level factor is
-  a degenerate binary exposure, a numeric vector is categorical when it takes
-  fewer distinct values than 20 percent of its non-missing observations, and
-  everything else is continuous. Detection announces what it read in a line
-  naming the exposure argument and the type, which a caller silences for one
-  call with `announce = FALSE` and a user silences for every call with
-  `options(causalgenerics.quiet = TRUE)`. A declared type wins over the
-  heuristics and is returned without the data being consulted at all, since a
-  ten-level dose declared continuous is fitted as a dose; a type this package
-  reads but the calling function does not support is refused with
-  `causalgenerics_unsupported_exposure_type`, whether the caller named it or
-  detection reached it, and a declaration no data of that shape could support is
-  refused with `causalgenerics_forced_exposure_type`. Both carry the umbrella
-  class `causalgenerics_error` and report the environment passed as `call`, so a
-  consumer package names its own function in the refusal. These are the first
-  conditions in the package built with `cli` rather than base
-  `errorCondition()`, which is what keeps their wording identical to the
-  refusals the consuming packages already show; the conditions raised elsewhere
-  in the package are unchanged. `cli` and `rlang` are new imports.
+* `print()` on an `ipw` result now writes an `Effects:` line after the
+  estimand, and heads the table `Marginal estimates:` rather than
+  `Estimates:`. The table itself is unchanged for a marginal result.
+
+## New features
+
+* New generics `as_marginal()` and `as_conditional()` choose which estimates an
+  `ipw` or `ipw_pooled` result presents: the causal contrasts the method
+  targeted, or the coefficients of the outcome model. They return a modified
+  copy and refit nothing. A result supports both readings unless the package
+  that built it restricted them through the `readings` argument of `new_ipw()`,
+  and asking for a reading a result does not support is an error of class
+  `causalgenerics_unsupported_reading`. On a pooled result, asking for a
+  reading the pooling could not compute is an error of class
+  `causalgenerics_pool_missing_surface`.
+
+* `ipw` results now have methods for `coef()`, `vcov()`, `confint()`, `nobs()`,
+  `df.residual()`, `weights()`, `model.frame()`, and `estimand()`. `coef()`,
+  `vcov()`, `confint()`, and `as.data.frame()` report the reading the result
+  presents and take an `effects` argument to name the other reading for one
+  call. `vcov()` reads the covariance a method attaches to its `estimates`
+  frame as the `ipw_vcov` attribute, and when there is none it raises an error
+  of class `causalgenerics_no_vcov` rather than building one from the standard
+  errors. In the conditional reading, standard errors come only from the
+  corrected covariance attached with `new_ipw_model()`, never from the outcome
+  model's own: without it, `vcov()`, `confint()`, and `as.data.frame()` raise an
+  error of class `causalgenerics_no_conditional_vcov`, and `print()` shows the
+  coefficients with a note. `model.frame()` drops the `(weights)` column,
+  which `weights()` reports instead. There is deliberately no `estimand<-()`
+  method for a result, since relabeling an estimate does not recompute it.
+
+* New `new_ipw_model()` lets an `ipw()` method attach the covariance of the
+  two-step estimation to a component model, so that `vcov()` on the model
+  accounts for the weights having been estimated. Neither the model's own
+  covariance nor a robust covariance that treats the weights as fixed is the
+  covariance of the two-step estimator. Everything else about the model reaches
+  its own methods. For the conditional reading, both dimnames of the matrix must
+  be the outcome model's coefficient names, in any order; a block that cannot
+  be paired with them is refused with an error of class
+  `causalgenerics_conditional_vcov_mismatch`.
+
+* With `exponentiate = TRUE`, a conditional table, pooled or not,
+  exponentiates every coefficient when the outcome model has a `logit` or `log`
+  link. The coefficient on a single predictor becomes an odds ratio under a
+  `logit` link and a ratio of conditional means under a `log` link, which is a
+  risk ratio for a binary outcome and a rate ratio for a count; a product term
+  becomes a ratio of two such ratios. Any other link is an error of class
+  `causalgenerics_exponentiate_link`.
+
+* New `pool_ipw()` combines `ipw` results fitted to multiply imputed datasets
+  by Rubin's rules and returns an object of class `ipw_pooled`. It takes a
+  list of at least two results or the `mira` object `mice::with()` returns,
+  without depending on mice. The degrees of freedom carry the Barnard-Rubin
+  small-sample adjustment, and every interval and p-value is referred to t on
+  each effect's own degrees of freedom. The complete-data degrees of freedom
+  come from `dfcom` or are read off the results; when nothing reports them, a
+  large sample is assumed with a warning. Ratio effects are pooled on the log
+  scale.
+
+  The results must agree on their estimand, standard error method, and outcome
+  model link; on the presentation mode they record, unless `effects` is
+  supplied; on the effects they report, in order, in the reading being pooled;
+  and on that reading's stored confidence level, unless `conf_level` is
+  supplied. A disagreement is an error of class `causalgenerics_pool_mismatch`.
+  Both readings are pooled whenever both can be, and the one not presented is
+  stored under `alternate`, so `as_marginal()` and `as_conditional()` move the
+  pooled result between them without pooling again. When the other reading
+  cannot be pooled, `alternate` records why, and a disagreement confined to
+  that reading is recorded there rather than refused.
+
+  `ipw_pooled` results have methods for `print()`, `coef()`, `vcov()`,
+  `confint()`, `nobs()`, `estimand()`, and `as.data.frame()`, which adds a
+  `df` column and by default reports bounds at the level the result records.
 
 * New `joint_exposure()` crosses two discrete treatments into one categorical
-  exposure and records the declaration on the vector it returns: which two
-  treatments were crossed, in what order, which levels each of them takes, and
-  which cell the effects are reported against. `is_joint_exposure()`,
-  `joint_components()`, and `joint_reference()` read that back, so the package
-  that builds the weights, the package that checks balance over the cells, and
-  the package that reports the effects agree on which cells exist without any of
-  them owning the declaration. Conditioning on a variable and jointly
-  intervening on two treatments are different causal questions, and the class
-  serves the second. The result is a factor, with `"factor"` ahead of
-  `"vctrs_vctr"` in its class vector so that `model.matrix()` gives exactly what
-  a plain factor over the same cells gives, and the cells are ordered with the
-  first component varying fastest, which is what puts the cell crossing the two
-  components' own reference levels first. Construction refuses a crossing with a
-  cell nothing falls in, with an error of class
-  `causalgenerics_joint_exposure_empty_cell`: an empty cell is a positivity
-  violation rather than a small sample, so the joint effect is not identified in
-  those data and no weight, contrast, or balance check over the crossing can be
-  computed. A component with a missing value is refused with
-  `causalgenerics_joint_exposure_missing_value`, and so is a factor component
-  that declares `NA` as one of its levels even when nothing currently takes it,
-  since such a level gives its missing observations an ordinary code and the
-  cell the crossing would write for them names an absence rather than a
-  treatment. A component observed at one level, an unnamed component, and
-  anything other than exactly two components are refused as well, each under the
-  general class `causalgenerics_invalid_joint_exposure` alongside a class keyed
-  to the fault. So are two components sharing a name, with
-  `causalgenerics_joint_exposure_shared_name`: the names are what tell the two
-  treatments apart in the cells, so one name used twice would label every cell
-  with the same variable on either side of it and leave nothing downstream able
-  to tell which component a cell varies. The declaration then survives every
-  operation that keeps the full set of cells, including `[`,
-  `vctrs::vec_slice()`, `sort()`, a round trip through a data frame, and
-  combining two joint exposures that declare the same crossing. Operations that
-  narrow or rewrite the level set give it up and say so, each warning under the
-  general class `causalgenerics_joint_exposure_downgrade`: `droplevels()` and
-  `x[i, drop = TRUE]` return a plain factor over the cells that remain,
-  `levels<-` returns a plain factor with the new levels, and combining with a
-  factor or with a joint exposure declaring a different crossing returns a plain
-  factor over the levels of both; combining with a character vector returns a
-  character vector. Casting into the class is refused outright rather than
-  degraded, because a crossing cannot be recovered from labels that merely look
-  like one. Base `c()` is routed through `vctrs::vec_c()` so that it takes those
-  same rules, rather than reaching `c.factor()` and combining the codes into a
-  bare factor without a word. Two routes escape all of it and degrade silently,
-  because neither reaches a method this package can register: `unlist()`
-  combines the underlying codes in base C code without dispatching at all, and
-  `c()` dispatches on its first argument, so a combine that begins with a plain
-  factor never reaches this class. Reach for `vctrs::vec_c()` where either could
-  apply.
+  exposure, for analyses that intervene on both treatments jointly. Each level
+  is one combination of treatment values, and the first level crosses the two
+  treatments' reference levels. The result is a factor, so `model.matrix()`
+  treats it as one, and it records which treatments were crossed and their
+  levels, which `is_joint_exposure()`, `joint_components()`, and
+  `joint_reference()` read back. It takes exactly two named components with
+  distinct names. Every cell of the crossing must be observed at least once in
+  the data; an empty cell is refused because contrasts involving it would have
+  no data to estimate them from. A component with a missing value or a single
+  observed level is refused too. Operations that keep every cell, such as `[`,
+  `sort()`, and combining two joint exposures of the same crossing, keep the
+  declaration. `droplevels()`, `x[i, drop = TRUE]`, `levels<-`, and combining
+  with a plain factor or with a different crossing warn and return a plain
+  factor; combining with a character vector warns and returns a character
+  vector. `unlist()`, and `c()` with a plain factor first, return a plain
+  factor without a warning; use `vctrs::vec_c()` instead.
 
-* The `estimates` frame of an `ipw` result may carry a `group` column, naming
-  the subgroup each row was estimated in as a `"var = value"` string such as
-  `"sex = 0"`. A row's identity is the `effect` column, then `contrast` when the
-  result names contrasts, then `group` when it names subgroups, and every
-  surface that reads that identity reads the new column with it. An effect label
-  pastes the group on last, so a subgroup row is labeled `"rd b vs a sex = 0"`;
-  `print()` writes those labels down the side of its table and keeps the column
-  out of the numeric matrix it formats; `coef()` names its vector and `vcov()`
-  its dimnames with them; `as.data.frame()` heads a `group` column after
-  `contrast` and before `estimate`, on a result and on a pooled one alike; and
-  `pool_ipw()` keys its pooled frames by the same columns, so a set of results
-  reporting different subgroups, or the same subgroups in different orders,
-  disagrees about its labels and is refused through that requirement rather than
-  through one of its own. The column has one spelling and no alias, unlike
-  `contrast`: it is newer than the first version of the contract, so no stored
-  frame keeps its subgroups anywhere else. It is absent rather than constant
-  when a result reports one group, since a column repeating one value down the
-  table would read as a subgroup that was named. `new_ipw()` refuses a `group`
-  column that is not character, and one that leaves any row without a subgroup,
-  with an error of class `causalgenerics_invalid_argument_estimates`, and of the
-  general class `causalgenerics_invalid_argument`. A label is the identity
-  columns pasted together, so anything at all pastes into something and nothing
-  downstream errors: a factor pastes as its levels rather than as what the frame
-  holds, a number names a value without saying which variable took it, and a
-  missing entry pastes into a label reading `"rd NA"`; two of them paste into
-  the same label, naming two rows the same thing. What comes out either way is
-  a label the package that produced the result did not write, which is why the
-  column is checked where the result is constructed.
+* New exposure-type functions give the r-causal packages one shared reading of
+  whether an exposure is binary, categorical, or continuous.
+  `detect_exposure_type()` classifies a vector, counting only observed values:
+  two observed values are binary; a factor or character vector with more is
+  categorical; a numeric vector is categorical when it takes fewer distinct
+  values than 20 percent of its non-missing observations, and continuous
+  otherwise. `match_exposure_type()` resolves a declared type, or `"auto"`,
+  against the types a function supports, and `check_forced_type()` refuses a
+  declaration the data cannot carry. A declared type the function supports
+  takes precedence over detection. An unsupported type and a contradicted
+  declaration are errors of class `causalgenerics_unsupported_exposure_type`
+  and `causalgenerics_forced_exposure_type`, both also of class
+  `causalgenerics_error`, and report the calling function's call.
+  `observed_values()`, `has_two_levels()`, and `is_categorical()` expose the
+  underlying rules. Detection announces the type it chose; pass
+  `announce = FALSE` to silence one call, or set
+  `options(causalgenerics.quiet = TRUE)` to silence every call.
 
-* `pool_ipw()` pools both readings of the results it is given whenever both can
-  be pooled, and stores the one the call did not name whole, as a tenth
-  `alternate` component holding that reading's pooled estimates and pooling
-  diagnostics. Which reading `effects` names therefore decides which one the
-  result presents rather than what was computed at all, and pooling one reading
-  and moving to the other gives the frames pooling the other directly gives. The
-  reading the call names is pooled first and is not guarded, so
-  `pool_ipw(fits, effects = "conditional")` over results whose outcome models
-  carry no corrected covariance is refused exactly as it was before. The other
-  reading is pooled under a guard, since a set that cannot be pooled on it is a
-  result with one reading rather than a failed pooling: `alternate` then names
-  that reading and records the refusal it raised, in the words the refusal used.
+## Minor improvements and bug fixes
 
-* `as_marginal()` and `as_conditional()` move a pooled result between the two
-  readings it carries, exchanging the pooled estimates, the pooling diagnostics,
-  and the recorded mode with the reading stored beside them and leaving the
-  components that describe the analyses where they are. `coef()`, `vcov()`,
-  `confint()`, and `as.data.frame()` on a pooled result each gain an `effects`
-  argument naming a reading for one call without changing the result, and
-  `estimand()` now answers on a pooled result with the estimand its analyses
-  agreed on. Asking a pooled result for a reading the pooling could not compute
-  raises an error of class `causalgenerics_pool_missing_surface_marginal` or
-  `causalgenerics_pool_missing_surface_conditional`, and of the general class
-  `causalgenerics_pool_missing_surface`, carrying the recorded refusal as its
-  reason; a result pooled before both readings were kept refuses the same way
-  and says that pooling the results again gives one that carries both.
+* `new_ipw()` gains an `effects` argument naming the reading a result presents
+  (`"marginal"`, the default, or `"conditional"`) and a `readings` argument
+  naming the readings it supports (both, by default). The reading presented
+  must be one of the readings supported.
 
-* A pooled result carries the methods a fitted model answers to: `print()`,
-  `coef()`, `vcov()`, `confint()`, `nobs()`, and `as.data.frame()`. Every one of
-  them refers the inference to t on each effect's own pooled degrees of freedom
-  rather than to the normal, which is what the Barnard-Rubin adjustment leaves
-  and can be in single figures when there are few imputations. `print()` reports
-  the estimand, the reading, how many imputations went in, and the complete-data
-  degrees of freedom, then tabulates the pooled effects; the pooling diagnostics
-  stay in the `pooling` component rather than crowding that table.
-  `as.data.frame()` reports the tidier-shaped table, with a `df` column after
-  the statistic so the statistic beside it can be referred to something, and its
-  `conf.level` defaults to the level the result records rather than to 0.95.
-  `exponentiate = TRUE` moves the `log(rr)` and `log(or)` rows of a marginal
-  table to their natural scale as it does for an unpooled result; on a
-  conditional table it moves every coefficient when the outcome models were
-  fitted with a `logit` or `log` link, relabeling nothing, and raises an error
-  of class `causalgenerics_exponentiate_link` on any other link. There is
-  deliberately no `df.residual()` method: residual degrees of freedom belong to
-  one fit, and the per-effect pooled count is in the table.
+* The `estimates` frame of an `ipw` result may carry a `group` column naming
+  the subgroup each row was estimated in, as a `"var = value"` string such as
+  `"sex = 0"`. Row labels, `print()`, the accessors, `as.data.frame()`, and
+  `pool_ipw()` all key rows by it.
 
-* New `pool_ipw()` combines the `ipw` results fitted to each of a set of
-  multiply imputed datasets into one result, by Rubin's rules, and returns it
-  under the new class `ipw_pooled`. It takes a plain list of results or the
-  `mira` object `mice::with()` returns, which it recognizes by class and reads
-  through its `analyses` element, so mice is not a dependency. Each result
-  already carries a standard error that accounts for the weights having been
-  estimated, and pooling those adds the uncertainty the imputation contributed.
-  The pooled degrees of freedom carry the Barnard-Rubin small-sample
-  adjustment, so the statistic, the p-value, and the bounds are referred to t
-  rather than to the normal; the complete-data degrees of freedom are read off
-  the results when `dfcom` does not name them, and a large sample is assumed
-  with a warning when nothing reports them. Results that disagree about their
-  estimand, standard error method, presentation mode, reported effects, stored
-  confidence level, or outcome model link are refused with an error of class
-  `causalgenerics_pool_mismatch` rather than averaged. The ratio effects are
-  pooled on the log scale they were estimated on.
+* An `ipw()` method can attach the covariance of the effects it reports to its
+  `estimates` frame as the `ipw_vcov` attribute, a square matrix with the
+  effect labels as dimnames. `as.data.frame()` carries it on the returned
+  table, except when `exponentiate = TRUE`.
 
-* Breaking change: the column a categorical `ipw` result names its contrasts
-  with is `contrast`, in the `estimates` frame `new_ipw()` takes and in the
-  table `as.data.frame()` reports. It was `comparison`. Both things that read
-  the table by column name spell it the new way: `mice::pool()` groups the rows
-  it pools by a closed whitelist of names that holds `contrast` and not
-  `comparison`, and marginaleffects heads the same column `contrast`, so a
-  table under the old name lost the contrast it was keyed by and did not stack
-  with one of theirs. A stored result whose frame carries the old name is still
-  read: the older spelling is an alias wherever the column is read, so such a
-  result labels its rows and reports its table exactly as one built now does. A
-  package supplying an `ipw()` method writes `contrast`.
+* `as.data.frame()` on `ipw` results, and on the new `ipw_pooled` results,
+  takes a `call` argument, so a `tidy()` method that delegates to it reports
+  errors against the call the user wrote.
 
-* Breaking change: `as.data.frame()` on an `ipw` result returns the
-  tidier-shaped table of its effect estimates rather than a copy of the
-  `estimates` component. The columns are `term`, `contrast` when the result
-  names contrasts, `estimate`, `std.error`, `statistic`, and `p.value`, so the
-  storage names `effect`, `std.err`, and `z` no longer appear and code reading
-  the table by those names has to be updated. The interval is opt-in through the
-  new `conf.int` argument, which appends `conf.low` and `conf.high` after the
-  other columns, and the level it reports is the new `conf.level` argument
-  rather than a `conf.level` column. These are the column names the tidier
-  convention uses, so a fitting package's `tidy()` method for an `ipw` result is
-  this table read as a tibble and nothing more, and what such a method returns
-  is settled here rather than in every package that has one.
+* Results built with causalgenerics 0.1.0 still work. They are read as
+  presenting the marginal reading and as supporting both.
 
-* `as.data.frame()` returns the bounds `estimates` stores only when every row of
-  the frame records the level asked for, and otherwise builds the normal
-  approximation from the estimate and its standard error. The stored level is a
-  property of the frame rather than of a row: a table mixing stored bounds with
-  recomputed ones would report two intervals under one pair of column headings.
-  A frame that records no level has no level for its stored bounds to be
-  returned at, so those are recomputed too.
+* The documentation of `new_causal_wts()` and `causal_wts_ptype2()` now says
+  what a concrete weight class relies on: it may build its vectors with
+  `vctrs::new_vctr()` directly, it must store its estimand in the `estimand`
+  attribute to inherit the `estimand()` and `estimand<-()` methods, and calling
+  `causal_wts_ptype2()` is optional. The behavior of `causal_wts`, its methods,
+  and `ess()` is unchanged.
 
-* `as.data.frame()` refuses a `conf.int` or `exponentiate` that is not a single
-  `TRUE` or `FALSE`, and a `conf.level` that is not a single number strictly
-  between 0 and 1, with an error of class
-  `causalgenerics_invalid_argument`. A number or a string takes the true branch
-  of a bare `if`, so an unchecked `conf.int = "no"` would report an interval.
-  `conf.level` is checked whether or not the bounds were asked for, since a call
-  naming a level no interval can be built at has said something wrong either
-  way.
-
-* `as.data.frame(exponentiate = TRUE)` drops the `ipw_vcov` attribute rather
-  than carrying it. The covariance describes the estimates on the scale they
-  were estimated on, and once the ratio rows have moved to their natural scale
-  it describes neither the table it is attached to nor anything else. There is
-  no correct matrix to put in its place, since the delta method answer is not
-  what the fitting package computed. On the log scale the attribute travels on
-  the returned table, including when the bounds were recomputed.
-
-* `df.residual()` on an `ipw` result reports a fractional degrees of freedom as
-  the double the fit reports, rather than truncating it to an integer. A
-  penalized or smooth fit spends a fractional count of parameters, and
-  truncating it would report a fit that spent more of them than it did. A whole
-  number still comes back as an integer.
-
-* The conditional reading pairs the corrected covariance with the outcome
-  model's coefficients by name. A block a fitting package attached in the order
-  of its own stacked system is reported in coefficient order, so the variance
-  read beside a coefficient is that coefficient's, and `print()` writes each
-  standard error against the coefficient it belongs to. A block whose labels
-  cannot be paired with the coefficients is refused with an error of class
-  `causalgenerics_conditional_vcov_mismatch`. A block of another size, one
-  labeled with the parameter names of a stacked system, and a model whose
-  coefficients carry no names are the three ways the pairing fails, and reading
-  such a block by position would report the covariance of other parameters under
-  this model's coefficient names.
-
-* `print()` on a conditional result whose outcome model reports no coefficients
-  says so in place of the table, rather than writing an empty one. The
-  covariance is not asked for on that path, since a table with no rows has no
-  use for one.
-
-* `vcov()` on a model wrapped by `new_ipw_model()` raises an error of class
-  `causalgenerics_no_vcov_ipw_model` when the wrapper no longer carries a
-  covariance, rather than returning `NULL`. The class and the attribute go on
-  together, so a model carrying one without the other passed through code that
-  dropped its attributes and kept its class. `NULL` traveled from there:
-  standard errors taken from it are an empty vector, and the limits built from
-  those come back as `NA` with nothing said about why. `print()` on a
-  conditional result whose wrapper lost its covariance refuses for the same
-  reason, rather than printing the coefficients under a note telling the reader
-  to wrap a model that is already wrapped.
-
-* The error a missing covariance raises now says that the package which produced
-  the object attaches one when it supports the `ipw_vcov` contract, in place of
-  telling the reader to refit with a current version. The same helper answers
-  for a result and for a component model of one, and a package that never
-  attached a covariance is not one an upgrade would fix.
-
-* `model.frame()` on an `ipw` result returns the outcome model's model frame, so
-  prediction and averaging tooling can recover the data an estimate was computed
-  from out of the result itself. The `(weights)` column a weighted frame carries
-  is dropped, since a package that reads the columns of a frame as the variables
-  a model was fitted on would otherwise treat the estimation weights as one of
-  them. `weights()` reports those.
-
-* `estimand()` on an `ipw` result returns the estimand the weights it was
-  computed under targeted. There is no replacement method for a result:
-  assigning a new estimand would relabel the estimates rather than recompute
-  them.
-
-* `print()` on an `ipw` result names the reading it is showing, on an `Effects:`
-  line beside the estimand and in the heading of the table. The marginal
-  reading tabulates the effect estimates as before, under `Marginal estimates:`.
-  The conditional reading tabulates the outcome model's coefficients with the
-  standard errors the corrected covariance implies, and prints the coefficients
-  on their own, with a note, when the outcome model records no such covariance.
-
-* `coef()`, `vcov()`, and `confint()` on an `ipw` result report the reading the
-  `effects` field records, and each gains an `effects` argument that names a
-  reading for one call without changing the result. The conditional reading
-  reports the outcome model's coefficient surface: its coefficients, the
-  covariance the joint estimation of the weights and the outcome implies, and
-  the normal limits built from that covariance. `nobs()`, `df.residual()`, and
-  `weights()` describe the fit rather than a surface of it and answer the same
-  way in either reading.
-
-* `vcov()` and `confint()` refuse the conditional reading when the outcome model
-  carries no corrected covariance, with an error of class
-  `causalgenerics_no_conditional_vcov`. The covariance a weighted model computes
-  for itself treats the estimated weights as fixed, so it is not a substitute; a
-  fitting package supplies the corrected block by wrapping the outcome model
-  with `new_ipw_model()`.
-
-* `new_ipw()` gains an `effects` argument, stored as a seventh field, recording
-  which reading a result presents: `"marginal"` for the causal contrast
-  estimates or `"conditional"` for the outcome model's coefficient surface. A
-  method that names no mode reports marginal effects, as every method did
-  before.
-
-* New generics `as_marginal()` and `as_conditional()` move a result between the
-  two readings. Both surfaces exist on every result, so the methods on `ipw`
-  set the mode and leave every other field alone.
-
-* `ipw` results gain the accessors a fitted model answers to: `coef()`,
-  `vcov()`, `confint()`, `nobs()`, `df.residual()`, and `weights()`. A method
-  that can compute the covariance of the effects it reports now attaches it to
-  its `estimates` data frame as the `ipw_vcov` attribute, which is what `vcov()`
-  reads.
-
-* New `new_ipw_model()` wraps a component model of an IPW fit with the
-  covariance the two-step estimation implies, so that `vcov()` on the model
-  accounts for the weights having been estimated rather than fixed.
+* causalgenerics now imports cli and rlang.
 
 # causalgenerics 0.1.0
 

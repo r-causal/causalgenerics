@@ -82,11 +82,13 @@
 #' outcome model was fitted with settles the question for the whole table: a
 #' `logit` link puts every coefficient on the log odds scale and a `log` link
 #' puts every coefficient on the scale of the log of the conditional mean, and
-#' an exponential undoes both. Exponentiated, a `logit` coefficient is an odds
-#' ratio, and a `log` coefficient is a ratio of means, which is a risk ratio for
-#' a binary outcome and a rate ratio for a count. Every estimate moves and no
-#' term is relabeled, since a coefficient name names the term rather than the
-#' scale its estimate is reported on. Every other link raises an error of class
+#' an exponential undoes both. Exponentiated, each coefficient other than the
+#' intercept is an odds ratio under a `logit` link and a ratio of means under a
+#' `log` link, which is a risk ratio for a binary outcome and a rate ratio for a
+#' count. The intercept exponentiates to the odds, or to the mean, at the
+#' reference values of the predictors. Every estimate moves and no term is
+#' relabeled, since a coefficient name names the term rather than the scale its
+#' estimate is reported on. Every other link raises an error of class
 #' `causalgenerics_exponentiate_link`, and of the classes
 #' `causalgenerics_invalid_argument_exponentiate` and
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients

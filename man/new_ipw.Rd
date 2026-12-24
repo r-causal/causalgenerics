@@ -246,11 +246,13 @@ A conditional table has no rows labeled as ratios to pick out, so the link the
 outcome model was fitted with settles the question for the whole table: a
 \code{logit} link puts every coefficient on the log odds scale and a \code{log} link
 puts every coefficient on the scale of the log of the conditional mean, and
-an exponential undoes both. Exponentiated, a \code{logit} coefficient is an odds
-ratio, and a \code{log} coefficient is a ratio of means, which is a risk ratio for
-a binary outcome and a rate ratio for a count. Every estimate moves and no
-term is relabeled, since a coefficient name names the term rather than the
-scale its estimate is reported on. Every other link raises an error of class
+an exponential undoes both. Exponentiated, each coefficient other than the
+intercept is an odds ratio under a \code{logit} link and a ratio of means under a
+\code{log} link, which is a risk ratio for a binary outcome and a rate ratio for a
+count. The intercept exponentiates to the odds, or to the mean, at the
+reference values of the predictors. Every estimate moves and no term is
+relabeled, since a coefficient name names the term rather than the scale its
+estimate is reported on. Every other link raises an error of class
 \code{causalgenerics_exponentiate_link}, and of the classes
 \code{causalgenerics_invalid_argument_exponentiate} and
 \code{causalgenerics_invalid_argument}, rather than exponentiating coefficients

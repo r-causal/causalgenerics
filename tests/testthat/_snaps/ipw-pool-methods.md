@@ -65,6 +65,14 @@
       (Intercept)  0.6558
       z            0.9043
 
+# as.data.frame() refuses an unnamed argument in its dots
+
+    Code
+      as.data.frame(res, NULL, FALSE, TRUE)
+    Condition
+      Error in `as.data.frame.ipw_pooled()`:
+      ! `...` must hold named arguments only, since `conf.int`, `conf.level`, `exponentiate`, and `effects` follow it and are matched by name, but an unnamed argument was passed.
+
 # as.data.frame() refuses to exponentiate an identity-link table
 
     Code

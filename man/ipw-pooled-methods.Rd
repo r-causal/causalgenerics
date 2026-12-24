@@ -38,7 +38,12 @@
 \arguments{
 \item{x}{An \code{ipw_pooled} object.}
 
-\item{...}{Further arguments. These methods ignore them.}
+\item{...}{Further arguments. These methods ignore them, except that
+\code{as.data.frame()} refuses an unnamed one with an error of class
+\code{causalgenerics_invalid_argument}, since an unnamed argument there is a
+positional call to one of the arguments after the dots. Named ones, which
+the \code{\link[base:as.data.frame]{base::as.data.frame()}} generic and callers such as \code{\link[=data.frame]{data.frame()}} may
+pass, are ignored.}
 
 \item{object}{An \code{ipw_pooled} object.}
 

@@ -1170,7 +1170,10 @@ test_that("as.data.frame() refuses an unnamed argument in its dots", {
     as.data.frame(res, stringsAsFactors = FALSE),
     as.data.frame(res)
   )
-  expect_identical(data.frame(res), as.data.frame(res, optional = TRUE))
+  # `data.frame()` keeps the columns and drops the covariance attribute.
+  table <- as.data.frame(res)
+  attr(table, "ipw_vcov") <- NULL
+  expect_identical(data.frame(res), table)
 })
 
 test_that("as.data.frame() names the contrast column of a pooled table", {

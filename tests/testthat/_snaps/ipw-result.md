@@ -257,6 +257,14 @@
       Error in `print.ipw()`:
       ! `effects` must be a single string, either "marginal" or "conditional".
 
+# as.data.frame() refuses an unnamed argument in its dots
+
+    Code
+      as.data.frame(res, NULL, FALSE, TRUE)
+    Condition
+      Error in `as.data.frame.ipw()`:
+      ! `...` must hold named arguments only, since `conf.int`, `conf.level`, `exponentiate`, and `effects` follow it and are matched by name, but an unnamed argument was passed.
+
 # the as.data.frame() argument errors state the contract
 
     Code

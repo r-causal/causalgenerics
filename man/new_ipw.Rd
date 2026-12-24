@@ -69,7 +69,11 @@ has to be one of the readings named.}
 
 \item{x}{An \code{ipw} object.}
 
-\item{...}{Further arguments. Neither method reads them.}
+\item{...}{Further arguments. \code{print()} ignores them. \code{as.data.frame()}
+ignores named ones, which the \code{\link[base:as.data.frame]{base::as.data.frame()}} generic and callers
+such as \code{\link[=data.frame]{data.frame()}} may pass, and refuses an unnamed one with an error
+of class \code{causalgenerics_invalid_argument}, since an unnamed argument there
+is a positional call to one of the arguments after the dots.}
 
 \item{row.names}{A character vector of row names for the returned table, or
 \code{NULL} for the automatic ones.}
@@ -93,9 +97,10 @@ table, as the section above describes. The confidence bounds move with the
 estimates. Standard errors, statistics, and p-values remain on the log
 scale, and the \code{ipw_vcov} attribute is dropped rather than carried, since it
 describes the estimates on the scale they were estimated on. Default is
-\code{FALSE}. Like every argument after \code{...}, it must be supplied by name: a
-fourth positional argument is absorbed by \code{...} and ignored, so
-\code{as.data.frame(x, NULL, FALSE, TRUE)} reports the log scale.}
+\code{FALSE}. Like every argument after \code{...}, it must be supplied by name.
+\code{exponentiate} was the fourth positional argument in causalgenerics 0.1.0,
+and a call such as \code{as.data.frame(x, NULL, FALSE, TRUE)} is now refused
+rather than read.}
 
 \item{call}{The call to report a refusal against. A tidier that builds its
 table by calling this method passes the call a user wrote, so the refusal

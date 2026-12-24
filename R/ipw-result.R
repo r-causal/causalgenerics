@@ -361,7 +361,11 @@ new_ipw <- function(
 }
 
 #' @param x An `ipw` object.
-#' @param ... Further arguments. Neither method reads them.
+#' @param ... Further arguments. `print()` ignores them. `as.data.frame()`
+#'   ignores named ones, which the [base::as.data.frame()] generic and callers
+#'   such as [data.frame()] may pass, and refuses an unnamed one with an error
+#'   of class `causalgenerics_invalid_argument`, since an unnamed argument there
+#'   is a positional call to one of the arguments after the dots.
 #' @rdname new_ipw
 #' @export
 print.ipw <- function(x, ...) {
@@ -778,9 +782,10 @@ format_model_call <- function(mod) {
 #'   estimates. Standard errors, statistics, and p-values remain on the log
 #'   scale, and the `ipw_vcov` attribute is dropped rather than carried, since it
 #'   describes the estimates on the scale they were estimated on. Default is
-#'   `FALSE`. Like every argument after `...`, it must be supplied by name: a
-#'   fourth positional argument is absorbed by `...` and ignored, so
-#'   `as.data.frame(x, NULL, FALSE, TRUE)` reports the log scale.
+#'   `FALSE`. Like every argument after `...`, it must be supplied by name.
+#'   `exponentiate` was the fourth positional argument in causalgenerics 0.1.0,
+#'   and a call such as `as.data.frame(x, NULL, FALSE, TRUE)` is now refused
+#'   rather than read.
 #' @param call The call to report a refusal against. A tidier that builds its
 #'   table by calling this method passes the call a user wrote, so the refusal
 #'   names the function they typed rather than the delegation behind it. The
@@ -808,6 +813,7 @@ as.data.frame.ipw <- function(
   # Every one of them reports against `call` rather than against the call it was
   # given from, so that a delegating caller names one entry point and all of the
   # refusals on the path agree about it.
+  check_tidy_dots(list(...), call = call)
   check_flag(conf.int, "conf.int", call = call)
   check_conf_level(conf.level, call = call)
   check_flag(exponentiate, "exponentiate", call = call)
@@ -1127,11 +1133,11 @@ interval_bounds <- function(estimates, conf.level) {
 
 #' Refuse an argument that is not a flag
 #'
-#' A number and a string both take the true branch of a bare `if`, and a missing
-#' logical errors from the `if` itself with a message about the condition rather
-#' than about the argument the caller wrote. All three are refused here, so that
-#' what an argument had to be is said once and in the same words wherever it is
-#' said.
+#' A number takes a branch of a bare `if` by whether it is zero, a string errors
+#' there unless it reads as a logical, and a missing logical errors from the `if`
+#' itself, each with a message about the condition rather than about the
+#' argument the caller wrote. All three are refused here, so that what an
+#' argument had to be is said once and in the same words wherever it is said.
 #'
 #' @param value The argument as the caller supplied it.
 #' @param arg The argument's name, which the message reports.
@@ -1153,6 +1159,53 @@ check_flag <- function(value, arg, call = sys.call(-1)) {
   }
 
   invisible(value)
+}
+
+#' Refuse an unnamed argument in the dots of an `as.data.frame()` method
+#'
+#' The arguments the `as.data.frame()` methods add sit after the dots, so they
+#' are matched by name only, and a positional argument meant for one of them
+#' lands in the dots instead. `exponentiate` was the fourth positional argument
+#' of `as.data.frame.ipw()` before it moved there, and a call written against
+#' that signature would otherwise return the log-scale table it asked to leave,
+#' with nothing to say so.
+#'
+#' Named extras are left alone. They belong to the generic, and base R passes
+#' some of them through, such as the `optional` and `stringsAsFactors` that
+#' `data.frame()` and `rbind.data.frame()` supply. Nothing in base R passes an
+#' unnamed one, so an unnamed argument here is always a caller's.
+#'
+#' @param dots The dots, as `list(...)` gives them.
+#' @param call The call to report the error against, which is the method's
+#'   rather than this helper's.
+#'
+#' @return `NULL`, invisibly, when every argument in the dots is named.
+#'
+#' @noRd
+check_tidy_dots <- function(dots, call = sys.call(-1)) {
+  names <- names(dots)
+  if (is.null(names)) {
+    names <- rep("", length(dots))
+  }
+  unnamed <- sum(is.na(names) | !nzchar(names))
+  if (unnamed == 0L) {
+    return(invisible(NULL))
+  }
+
+  stop_invalid_argument(
+    "...",
+    paste0(
+      "hold named arguments only, since `conf.int`, `conf.level`, ",
+      "`exponentiate`, and `effects` follow it and are matched by name, but ",
+      if (unnamed == 1L) {
+        "an unnamed argument was"
+      } else {
+        paste(unnamed, "unnamed arguments were")
+      },
+      " passed"
+    ),
+    call = call
+  )
 }
 
 #' Refuse an estimates component that is not a frame of effects

@@ -2182,10 +2182,9 @@ test_that("as.data.frame() accepts named extras and the base R routes", {
     as.data.frame(res, stringsAsFactors = FALSE),
     as.data.frame(res)
   )
-  expect_identical(
-    data.frame(res),
-    as.data.frame(res, optional = TRUE)
-  )
+  table <- as.data.frame(res)
+  attr(table, "ipw_vcov") <- NULL
+  expect_identical(data.frame(res), table)
 })
 
 test_that("as.data.frame() refuses a conf.level that is not a probability", {

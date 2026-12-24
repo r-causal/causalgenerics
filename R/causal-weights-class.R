@@ -26,12 +26,15 @@
 #'
 #' The dots carry whatever metadata the concrete class records, such as the
 #' estimand or the exposure groups. This constructor neither names nor types
-#' those fields. One name is fixed nonetheless: the estimand has to be stored as
-#' the `estimand` attribute, since that is the attribute the `estimand()` and
-#' `estimand<-()` methods for `causal_wts` read and write. A field passed as
-#' `NULL` leaves its attribute absent rather than recording a `NULL`, which is
-#' what lets a concrete constructor default its metadata to `NULL` and pass it
-#' straight through.
+#' those fields. The estimand is the one field the shared layer reads, and only
+#' through the `estimand()` and `estimand<-()` methods for `causal_wts`, which
+#' read and write the `estimand` attribute. A concrete class that inherits those
+#' two methods therefore has to store its estimand under that name. A class that
+#' registers its own `estimand()` and `estimand<-()` methods may compute the
+#' estimand instead, and everything else here, [causal_wts_ptype2()] included,
+#' reads it through the generic. A field passed as `NULL` leaves its attribute
+#' absent rather than recording a `NULL`, which is what lets a concrete
+#' constructor default its metadata to `NULL` and pass it straight through.
 #'
 #' The abstract layer reaches well past construction. A concrete class inherits
 #' the metadata accessors [is_causal_wt()], [estimand()], and [estimand<-()],

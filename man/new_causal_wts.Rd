@@ -43,12 +43,15 @@ is the route that checks \code{subclass} and \code{x} before building.
 
 The dots carry whatever metadata the concrete class records, such as the
 estimand or the exposure groups. This constructor neither names nor types
-those fields. One name is fixed nonetheless: the estimand has to be stored as
-the \code{estimand} attribute, since that is the attribute the \code{estimand()} and
-\verb{estimand<-()} methods for \code{causal_wts} read and write. A field passed as
-\code{NULL} leaves its attribute absent rather than recording a \code{NULL}, which is
-what lets a concrete constructor default its metadata to \code{NULL} and pass it
-straight through.
+those fields. The estimand is the one field the shared layer reads, and only
+through the \code{estimand()} and \verb{estimand<-()} methods for \code{causal_wts}, which
+read and write the \code{estimand} attribute. A concrete class that inherits those
+two methods therefore has to store its estimand under that name. A class that
+registers its own \code{estimand()} and \verb{estimand<-()} methods may compute the
+estimand instead, and everything else here, \code{\link[=causal_wts_ptype2]{causal_wts_ptype2()}} included,
+reads it through the generic. A field passed as \code{NULL} leaves its attribute
+absent rather than recording a \code{NULL}, which is what lets a concrete
+constructor default its metadata to \code{NULL} and pass it straight through.
 
 The abstract layer reaches well past construction. A concrete class inherits
 the metadata accessors \code{\link[=is_causal_wt]{is_causal_wt()}}, \code{\link[=estimand]{estimand()}}, and \code{\link[=estimand<-]{estimand<-()}},

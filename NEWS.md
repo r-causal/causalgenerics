@@ -2,7 +2,8 @@
 
 ## Breaking changes
 
-No package on CRAN depended on causalgenerics 0.1.0.
+No package on CRAN depended on causalgenerics 0.1.0, so these changes affect
+code that calls the package directly.
 
 * `as.data.frame()` on an `ipw` result now returns a tidier-shaped table of the
   effect estimates rather than a copy of the `estimates` component. Its columns
@@ -11,11 +12,16 @@ No package on CRAN depended on causalgenerics 0.1.0.
   names `effect`, `std.err`, and `z` no longer appear, and neither do
   `ci.lower`, `ci.upper`, and `conf.level`. Use the new `conf.int = TRUE` to
   append `conf.low` and `conf.high`, and `conf.level` to choose the level they
-  report. The stored bounds are returned when every row records the level asked
-  for; otherwise the normal approximation is built from the estimate and its
-  standard error. `exponentiate = TRUE` still moves the `log(rr)` and `log(or)`
-  rows to their natural scale and relabels them `rr` and `or`. The `estimates`
-  component itself is unchanged and is still available as `result$estimates`.
+  report. `conf.level` defaults to 0.95. The stored bounds are returned when
+  every row records the level asked for; otherwise the normal approximation is
+  built from the estimate and its standard error. So a result that stores 90
+  percent bounds, which 0.1.0 returned as stored, now reports 0.95 normal
+  bounds under `conf.int = TRUE` and returns its stored bounds only with
+  `conf.level = 0.9`. `as.data.frame()` on a pooled result differs here: by
+  default it reports the level the result records. `exponentiate = TRUE` still
+  moves the `log(rr)` and `log(or)` rows to their natural scale and relabels
+  them `rr` and `or`. The `estimates` component itself is unchanged and is
+  still available as `result$estimates`.
 
 * The column that names the contrasts of a categorical exposure is now
   `contrast` rather than `comparison`, in the `estimates` frame `new_ipw()`
@@ -28,11 +34,11 @@ No package on CRAN depended on causalgenerics 0.1.0.
 * The arguments `as.data.frame()` adds on `ipw` and `ipw_pooled` results
   (`conf.int`, `conf.level`, `exponentiate`, `effects`, and `call`) now come
   after `...` and must be written by their full names. In 0.1.0 `exponentiate`
-  came before the dots, so it could be passed by position or abbreviated. Those
-  calls are now errors of class `causalgenerics_invalid_argument` rather than
-  silently returning the log-scale table: `as.data.frame()` refuses any unnamed
-  argument in `...` and any named one whose name is a prefix of an argument
-  after the dots. Replace `as.data.frame(x, NULL, FALSE, TRUE)` and
+  came before the dots, so it could be passed by position or abbreviated. Such
+  a call would now be collected by `...` and return the log-scale table, so
+  `as.data.frame()` refuses it with an error of class
+  `causalgenerics_invalid_argument`: it refuses any unnamed argument in `...`
+  and any named one whose name is a prefix of an argument after the dots. Replace `as.data.frame(x, NULL, FALSE, TRUE)` and
   `as.data.frame(x, exp = TRUE)` with `as.data.frame(x, exponentiate = TRUE)`.
   Other named arguments in `...`, such as the `stringsAsFactors` that
   `data.frame()` passes, are still accepted and ignored.
@@ -107,8 +113,8 @@ No package on CRAN depended on causalgenerics 0.1.0.
 
 * New `pool_ipw()` combines `ipw` results fitted to multiply imputed datasets
   by Rubin's rules and returns an object of class `ipw_pooled`. It takes a
-  list of at least two results or the `mira` object `mice::with()` returns,
-  without depending on mice. The degrees of freedom carry the Barnard-Rubin
+  list of at least two results or the `mira` object that `with()` returns for
+  a mice `mids` object, without depending on mice. The degrees of freedom carry the Barnard-Rubin
   small-sample adjustment, and every interval and p-value is referred to t on
   each effect's own degrees of freedom. The complete-data degrees of freedom
   come from `dfcom` or are read off the results; when nothing reports them, a
@@ -152,9 +158,9 @@ No package on CRAN depended on causalgenerics 0.1.0.
   whether an exposure is binary, categorical, or continuous.
   `detect_exposure_type()` classifies a vector, counting only observed values:
   two observed values are binary; a factor or character vector with more is
-  categorical; a numeric vector is categorical when it takes fewer distinct
-  values than 20 percent of its non-missing observations, and continuous
-  otherwise. `match_exposure_type()` resolves a declared type, or `"auto"`,
+  categorical; any other vector, logical included, is categorical when it
+  takes fewer distinct values than 20 percent of its non-missing observations,
+  and continuous otherwise. `match_exposure_type()` resolves a declared type, or `"auto"`,
   against the types a function supports, and `check_forced_type()` refuses a
   declaration the data cannot carry. A declared type the function supports
   takes precedence over detection. An unsupported type and a contradicted

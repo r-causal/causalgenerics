@@ -102,6 +102,32 @@ test_that("new_causal_wts() leaves a NULL metadata field absent", {
   expect_null(dispatch_from_baseenv(estimand, wts))
 })
 
+test_that("a concrete class built with new_vctr() directly is the same object", {
+  # The documented contract is the class vector and the `estimand` attribute,
+  # not the constructor. Both concrete weight classes downstream call
+  # `vctrs::new_vctr()` themselves with `class = c(subclass, "causal_wts")` and
+  # `inherit_base_type = TRUE`, so an object built that way has to be identical
+  # to the one `new_causal_wts()` builds, `NULL` metadata included, and has to
+  # answer the shared accessors the same way.
+  direct <- vctrs::new_vctr(
+    c(0.5, 1.5),
+    estimand = "ate",
+    groups = NULL,
+    class = c("cg_wts", "causal_wts"),
+    inherit_base_type = TRUE
+  )
+  built <- new_causal_wts(
+    c(0.5, 1.5),
+    subclass = "cg_wts",
+    estimand = "ate",
+    groups = NULL
+  )
+
+  expect_identical(direct, built)
+  expect_true(dispatch_from_baseenv(is_causal_wt, direct))
+  expect_identical(dispatch_from_baseenv(estimand, direct), "ate")
+})
+
 test_that("estimand() reads the estimand a causal_wts vector records", {
   wts <- new_causal_wts(c(1.2, 0.8), subclass = "cg_wts", estimand = "ate")
 

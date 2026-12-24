@@ -604,10 +604,10 @@ pool_alternate <- function(
 
 #' Construct a pooled inverse probability weighted result
 #'
-#' The field names and their order are the contract, since callers read fields
-#' by name and a printed form writes them positionally. The constructor exists
-#' so that order is stated in one place rather than at whatever point in
-#' [pool_ipw()] the last field happens to be computed.
+#' The component names and their order are the contract, since a caller may
+#' read a component by name or by position. The constructor exists so that
+#' order is stated in one place rather than at whatever point in [pool_ipw()]
+#' the last field happens to be computed.
 #'
 #' The class does not inherit from `ipw`. A pooled result reports several
 #' analyses rather than one fit, holds no component models, and refers its
@@ -659,9 +659,9 @@ new_ipw_pooled <- function(
 
 #' The results a `fits` argument holds
 #'
-#' A `mira` is what `mice::with()` returns, and it is a list of fits under an
-#' `analyses` element and nothing else. Reading it by class rather than by
-#' asking \pkg{mice} anything is what lets this package pool one without
+#' A `mira` is what `mice::with()` returns, and the fits are its `analyses`
+#' component, which is the only one read here. Reading it by class rather than
+#' by asking \pkg{mice} anything is what lets this package pool one without
 #' depending on it.
 #'
 #' A single result is refused with its own message rather than through the

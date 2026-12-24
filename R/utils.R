@@ -158,11 +158,11 @@ stop_exponentiate_link <- function(link, exponentiable, call = sys.call(-1)) {
 # Signal that nothing in the results says how much data the complete-data
 # analysis had, so the pooled degrees of freedom are the large-sample ones. This
 # is a warning rather than an error because the pooling is still done and the
-# answer is still the honest one for a large sample; it is said out loud because
-# the intervals it gives are the narrowest the adjustment can produce, which is
-# the direction a reader is least likely to question. The class is keyed to the
-# assumption, and there is no general warning class in this package for it to
-# join.
+# answer is the correct one under the large-sample assumption; it is announced
+# because the intervals it gives are the narrowest the adjustment can produce,
+# which is the direction a reader is least likely to question. The class is
+# keyed to the assumption, and there is no general warning class in this
+# package for it to join.
 warn_pool_large_sample <- function(call = sys.call(-1)) {
   warning(warningCondition(
     paste0(

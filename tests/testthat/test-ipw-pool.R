@@ -5,10 +5,11 @@
 # pooling of those results is written once against the contract rather than once
 # per package.
 #
-# The function reads a plain list of results or a `mira`, which is what
-# `mice::with()` returns. A `mira` is recognized by its class and read through
-# its `analyses` element, and nothing else about mice is assumed: this package
-# holds no dependency on it, and the fixtures below build the class by hand.
+# The function reads a plain list of results or a `mira`, which is what `with()`
+# returns for a mice `mids` object. A `mira` is recognized by its class and read
+# through its `analyses` element, and nothing else about mice is assumed: this
+# package holds no dependency on it, and the fixtures below build the class by
+# hand.
 #
 # The estimates frames are written out literally, in the shape the `ipw()`
 # return contract documents, rather than produced by fitting a model. The model
@@ -739,11 +740,12 @@ test_that("pool_ipw() refuses fewer than two results", {
 })
 
 test_that("pool_ipw() reads a mira the way it reads a list", {
-  # `mice::with()` returns a `mira`, which is a list of fits under an
-  # `analyses` element. The class is all that is read, so this package needs no
-  # dependency on mice and a hand-built object of that class is answered the
-  # same way. The two results are the same object rather than merely the same
-  # numbers, which is what says the wrapper is unwrapped and nothing else.
+  # `with()` on a mice `mids` object returns a `mira`, which is a list of fits
+  # under an `analyses` element. The class is all that is read, so this package
+  # needs no dependency on mice and a hand-built object of that class is
+  # answered the same way. The two results are the same object rather than
+  # merely the same numbers, which is what says the wrapper is unwrapped and
+  # nothing else.
   fits <- pool_binary_fits(vcov = TRUE)
   mira <- structure(list(analyses = fits), class = "mira")
 

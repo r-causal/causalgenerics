@@ -38,7 +38,8 @@ code that calls the package directly.
   a call would now be collected by `...` and return the log-scale table, so
   `as.data.frame()` refuses it with an error of class
   `causalgenerics_invalid_argument`: it refuses any unnamed argument in `...`
-  and any named one whose name is a prefix of an argument after the dots. Replace `as.data.frame(x, NULL, FALSE, TRUE)` and
+  and any named one whose name is a prefix of an argument after the dots.
+  Replace `as.data.frame(x, NULL, FALSE, TRUE)` and
   `as.data.frame(x, exp = TRUE)` with `as.data.frame(x, exponentiate = TRUE)`.
   Other named arguments in `...`, such as the `stringsAsFactors` that
   `data.frame()` passes, are still accepted and ignored.
@@ -114,12 +115,12 @@ code that calls the package directly.
 * New `pool_ipw()` combines `ipw` results fitted to multiply imputed datasets
   by Rubin's rules and returns an object of class `ipw_pooled`. It takes a
   list of at least two results or the `mira` object that `with()` returns for
-  a mice `mids` object, without depending on mice. The degrees of freedom carry the Barnard-Rubin
-  small-sample adjustment, and every interval and p-value is referred to t on
-  each effect's own degrees of freedom. The complete-data degrees of freedom
-  come from `dfcom` or are read off the results; when nothing reports them, a
-  large sample is assumed with a warning. Ratio effects are pooled on the log
-  scale.
+  a mice `mids` object, without depending on mice. The degrees of freedom
+  carry the Barnard-Rubin small-sample adjustment, and every interval and
+  p-value is referred to t on each effect's own degrees of freedom. The
+  complete-data degrees of freedom come from `dfcom` or are read off the
+  results; when nothing reports them, a large sample is assumed with a warning.
+  Ratio effects are pooled on the log scale.
 
   The results must agree on their estimand, standard error method, and outcome
   model link; on the presentation mode they record, unless `effects` is
@@ -158,11 +159,12 @@ code that calls the package directly.
   whether an exposure is binary, categorical, or continuous.
   `detect_exposure_type()` classifies a vector, counting only observed values:
   two observed values are binary; a factor or character vector with more is
-  categorical; any other vector, logical included, is categorical when it
-  takes fewer distinct values than 20 percent of its non-missing observations,
-  and continuous otherwise. `match_exposure_type()` resolves a declared type, or `"auto"`,
-  against the types a function supports, and `check_forced_type()` refuses a
-  declaration the data cannot carry. A declared type the function supports
+  categorical; any vector that is neither a factor nor a character vector,
+  logical included, is categorical when it takes fewer distinct values than 20
+  percent of its non-missing observations, and continuous otherwise.
+  `match_exposure_type()` resolves a declared type, or `"auto"`, against the
+  types a function supports, and `check_forced_type()` refuses a declaration
+  the data cannot carry. A declared type the function supports
   takes precedence over detection. An unsupported type and a contradicted
   declaration are errors of class `causalgenerics_unsupported_exposure_type`
   and `causalgenerics_forced_exposure_type`, both also of class

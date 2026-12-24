@@ -39,11 +39,12 @@
 \item{x}{An \code{ipw_pooled} object.}
 
 \item{...}{Further arguments. These methods ignore them, except that
-\code{as.data.frame()} refuses an unnamed one with an error of class
-\code{causalgenerics_invalid_argument}, since an unnamed argument there is a
-positional call to one of the arguments after the dots. Named ones, which
-the \code{\link[base:as.data.frame]{base::as.data.frame()}} generic and callers such as \code{\link[=data.frame]{data.frame()}} may
-pass, are ignored.}
+\code{as.data.frame()} refuses, with an error of class
+\code{causalgenerics_invalid_argument}, an unnamed argument and a named one
+whose name abbreviates an argument after the dots, since either is meant
+for one of those arguments, which must be written by their full names.
+Other named ones, which the \code{\link[base:as.data.frame]{base::as.data.frame()}} generic and callers
+such as \code{\link[=data.frame]{data.frame()}} may pass, are ignored without being evaluated.}
 
 \item{object}{An \code{ipw_pooled} object.}
 
@@ -77,7 +78,8 @@ the rest of the table. Default is \code{FALSE}.}
 default, uses the level the result records.}
 
 \item{exponentiate}{If \code{TRUE}, move the estimates that are on a log scale to
-their natural scale, as the section above describes. Default is \code{FALSE}.}
+their natural scale, as the section above describes. Default is \code{FALSE}.
+Like every argument after \code{...}, it must be written by its full name.}
 
 \item{call}{The call to report a refusal against. A tidier that builds its
 table by calling \code{as.data.frame()} passes the call a user wrote, so the

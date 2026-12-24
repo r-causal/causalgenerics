@@ -2216,15 +2216,17 @@ test_that("as.data.frame() reads its dots without evaluating them", {
     as.data.frame(res)
   )
   expect_error(
+    # jarl-ignore missing_argument: the empty trailing argument is under test
     as.data.frame(res, NULL, FALSE, ),
     class = "causalgenerics_invalid_argument_..."
   )
 })
 
 test_that("as.data.frame() accepts named extras and the base R routes", {
-  # Named extras are the generic's, and base R passes some of them through:
-  # `data.frame()` calls a method with `optional = TRUE`, and the character
-  # branch of `data.frame()` and `rbind.data.frame()` add `stringsAsFactors`.
+  # Named extras are the generic's, and base R passes one of them through the
+  # dots: the character branch of `data.frame()` and `rbind.data.frame()` add
+  # `stringsAsFactors`. `data.frame()` also calls a method with
+  # `optional = TRUE`, which matches the formal before the dots.
   res <- ipw_result(binary_estimates())
 
   expect_identical(

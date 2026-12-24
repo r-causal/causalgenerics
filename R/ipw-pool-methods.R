@@ -138,6 +138,7 @@
 #'   default, uses the level the result records.
 #' @param exponentiate If `TRUE`, move the estimates that are on a log scale to
 #'   their natural scale, as the section above describes. Default is `FALSE`.
+#'   Like every argument after `...`, it must be written by its full name.
 #' @param effects The reading to report, either `"marginal"` or
 #'   `"conditional"`. `NULL`, the default, reports the reading the result
 #'   records; any other value overrides it for the one call and leaves the
@@ -151,11 +152,12 @@
 #'   refusal names the function they typed rather than the delegation behind it.
 #'   The default is the method's own call, which is what a direct call reports.
 #' @param ... Further arguments. These methods ignore them, except that
-#'   `as.data.frame()` refuses an unnamed one with an error of class
-#'   `causalgenerics_invalid_argument`, since an unnamed argument there is a
-#'   positional call to one of the arguments after the dots. Named ones, which
-#'   the [base::as.data.frame()] generic and callers such as [data.frame()] may
-#'   pass, are ignored.
+#'   `as.data.frame()` refuses, with an error of class
+#'   `causalgenerics_invalid_argument`, an unnamed argument and a named one
+#'   whose name abbreviates an argument after the dots, since either is meant
+#'   for one of those arguments, which must be written by their full names.
+#'   Other named ones, which the [base::as.data.frame()] generic and callers
+#'   such as [data.frame()] may pass, are ignored without being evaluated.
 #'
 #' @return
 #' `print()` returns its input invisibly.
@@ -407,7 +409,7 @@ as.data.frame.ipw_pooled <- function(
   # interval can be built at is wrong whichever way `conf.int` was set. Each of
   # them reports against `call`, so a tidier that builds its table here names
   # one entry point across every refusal on the path.
-  check_tidy_dots(list(...), call = call)
+  check_tidy_dots(..., call = call)
   check_flag(conf.int, "conf.int", call = call)
   if (!is.null(conf.level)) {
     check_conf_level(conf.level, call = call)

@@ -1220,6 +1220,7 @@ test_that("as.data.frame() reads its dots without evaluating them", {
     as.data.frame(res)
   )
   expect_error(
+    # jarl-ignore missing_argument: the empty trailing argument is under test
     as.data.frame(res, NULL, FALSE, ),
     class = "causalgenerics_invalid_argument_..."
   )

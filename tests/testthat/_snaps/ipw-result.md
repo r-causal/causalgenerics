@@ -263,7 +263,23 @@
       as.data.frame(res, NULL, FALSE, TRUE)
     Condition
       Error in `as.data.frame.ipw()`:
-      ! `...` must hold named arguments only, since `conf.int`, `conf.level`, `exponentiate`, and `effects` follow it and are matched by name, but an unnamed argument was passed.
+      ! `...` must hold named arguments only, since `conf.int`, `conf.level`, `exponentiate`, `effects`, and `call` follow it and are matched by their full names, but an unnamed argument was passed.
+
+# as.data.frame() refuses an abbreviation of an argument after its dots
+
+    Code
+      as.data.frame(res, exp = TRUE)
+    Condition
+      Error in `as.data.frame.ipw()`:
+      ! `...` must hold no abbreviation of the arguments after it, since `conf.int`, `conf.level`, `exponentiate`, `effects`, and `call` are matched only by their full names, but `exp` was passed; write the argument's full name.
+
+---
+
+    Code
+      as.data.frame(res, conf = 0.9)
+    Condition
+      Error in `as.data.frame.ipw()`:
+      ! `...` must hold no abbreviation of the arguments after it, since `conf.int`, `conf.level`, `exponentiate`, `effects`, and `call` are matched only by their full names, but `conf` was passed; write the argument's full name.
 
 # the as.data.frame() argument errors state the contract
 

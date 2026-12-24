@@ -1139,6 +1139,40 @@ test_that("as.data.frame() takes row.names and optional positionally", {
   expect_identical(as.data.frame(res, expon = TRUE), as.data.frame(res))
 })
 
+test_that("as.data.frame() refuses an unnamed argument in its dots", {
+  # The arguments this method adds sit after the dots, as on an unpooled
+  # result, so a positional call meant for one of them lands in the dots. Read
+  # as an unused extra, a positional `exponentiate` would return the log-scale
+  # table the caller asked to leave, with nothing to say so.
+  res <- pooled_binary()
+
+  expect_error(
+    as.data.frame(res, NULL, FALSE, TRUE),
+    class = "causalgenerics_invalid_argument_..."
+  )
+  expect_error(
+    as.data.frame(res, NULL, FALSE, TRUE),
+    class = "causalgenerics_invalid_argument"
+  )
+  expect_snapshot(error = TRUE, as.data.frame(res, NULL, FALSE, TRUE))
+
+  entry <- quote(tidy(pooled, TRUE))
+  expect_identical(
+    conditionCall(tryCatch(
+      as.data.frame(res, NULL, FALSE, TRUE, call = entry),
+      error = identity
+    )),
+    entry
+  )
+
+  # Named extras are the generic's and stay accepted.
+  expect_identical(
+    as.data.frame(res, stringsAsFactors = FALSE),
+    as.data.frame(res)
+  )
+  expect_identical(data.frame(res), as.data.frame(res, optional = TRUE))
+})
+
 test_that("as.data.frame() names the contrast column of a pooled table", {
   res <- pooled_categorical()
   df <- as.data.frame(res)

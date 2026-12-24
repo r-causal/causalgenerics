@@ -2137,6 +2137,57 @@ test_that("as.data.frame() ignores further arguments", {
   )
 })
 
+test_that("as.data.frame() refuses an unnamed argument in its dots", {
+  # `exponentiate` was the fourth positional argument of this method in 0.1.0
+  # and now sits after the dots with the other arguments this method adds, so a
+  # call written against the old signature passes its flag into the dots. Read
+  # as an unused extra, it would return the log-scale table the caller asked to
+  # leave, with nothing to say so. Nothing in base R passes an unnamed extra
+  # to an `as.data.frame()` method, so an unnamed argument there is always a
+  # positional call to one of the arguments after the dots.
+  res <- ipw_result(binary_estimates())
+
+  expect_error(
+    as.data.frame(res, NULL, FALSE, TRUE),
+    class = "causalgenerics_invalid_argument_..."
+  )
+  expect_error(
+    as.data.frame(res, NULL, FALSE, TRUE),
+    class = "causalgenerics_invalid_argument"
+  )
+  expect_error(
+    as.data.frame(res, NULL, FALSE, TRUE, cg_unused = 1, 0.9),
+    class = "causalgenerics_invalid_argument"
+  )
+  expect_snapshot(error = TRUE, as.data.frame(res, NULL, FALSE, TRUE))
+
+  # The refusal names the call it is given, as every other check here does.
+  entry <- quote(tidy(result, TRUE))
+  expect_identical(
+    conditionCall(tryCatch(
+      as.data.frame(res, NULL, FALSE, TRUE, call = entry),
+      error = identity
+    )),
+    entry
+  )
+})
+
+test_that("as.data.frame() accepts named extras and the base R routes", {
+  # Named extras are the generic's, and base R passes some of them through:
+  # `data.frame()` calls a method with `optional = TRUE`, and the character
+  # branch of `data.frame()` and `rbind.data.frame()` add `stringsAsFactors`.
+  res <- ipw_result(binary_estimates())
+
+  expect_identical(
+    as.data.frame(res, stringsAsFactors = FALSE),
+    as.data.frame(res)
+  )
+  expect_identical(
+    data.frame(res),
+    as.data.frame(res, optional = TRUE)
+  )
+})
+
 test_that("as.data.frame() refuses a conf.level that is not a probability", {
   res <- ipw_result(binary_estimates())
 

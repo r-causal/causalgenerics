@@ -9,11 +9,13 @@
 #' @details
 #' Each result is estimated on one completed dataset and carries a standard
 #' error that accounts for the weights having been estimated, and pooling those
-#' by Rubin's rules adds the uncertainty the imputation itself contributed: the
-#' order matters, since a standard error that treated the weights as fixed would
-#' be too small before the pooling ever saw it, and pooling the imputed datasets
-#' rather than the estimates would understate the uncertainty whatever the
-#' standard errors were.
+#' by Rubin's rules adds the uncertainty the imputation itself contributed. The
+#' order matters. Rubin's rules take each within-imputation variance as given,
+#' so a standard error that treated the weights as fixed would carry its error
+#' into the pooled variance, in whichever direction that error ran for the
+#' estimand (see [new_ipw_model()]). Pooling the imputed datasets into one
+#' rather than pooling the estimates would leave out the between-imputation
+#' variance whatever the standard errors were.
 #'
 #' For each effect the pooled estimate is the mean of the per-imputation
 #' estimates, and the pooled variance is the mean of their squared standard
@@ -25,9 +27,8 @@
 #' rather than to the normal.
 #'
 #' `mice` is not a dependency, and nothing here is imported from it. A `mira` is
-#' recognized by its class and read through its `analyses` element, which is all
-#' the object is, so a package that produces one by another route is answered
-#' the same way.
+#' recognized by its class, and `pool_ipw()` uses only its `analyses` component,
+#' so a package that produces one by another route is answered the same way.
 #'
 #' # The two readings
 #'
@@ -77,10 +78,14 @@
 #' # What the results have to agree on
 #'
 #' The pooled estimate of an effect is an average of the per-imputation ones, so
-#' the results have to be estimating the same things the same way. A set that
-#' disagrees about its `estimand`, its `se_method`, the presentation mode it
-#' records, the effects it reports, the confidence level it stores, or the link
-#' its outcome model was fitted with is refused with an error of class
+#' the results have to be estimating the same things the same way. The results
+#' must agree about their `estimand`, their `se_method`, and the link their
+#' outcome models were fitted with. They must also agree about the presentation
+#' mode they record, unless `effects` is supplied; about the effects they report
+#' in the reading being pooled; and about the confidence level they store for
+#' that reading, unless `conf_level` is supplied. The paragraphs below give the
+#' detail. A set that breaks one of these requirements is refused with an error
+#' of class
 #' `causalgenerics_pool_mismatch`, and of a second class naming which of those
 #' it was: `causalgenerics_pool_mismatch_estimand`,
 #' `causalgenerics_pool_mismatch_se_method`,
@@ -137,21 +142,22 @@
 #' count comes from it is at least 1, since the adjustment has nothing to work
 #' with at zero.
 #'
-#' When nothing reports a count, `dfcom` is `Inf` and a warning of class
-#' `causalgenerics_pool_large_sample` says so. That is the honest answer for a
-#' large sample and the widest degrees of freedom the adjustment can give, which
-#' makes it the narrowest intervals, so it is said out loud rather than assumed
-#' quietly.
+#' When nothing reports a count, `pool_ipw()` assumes an infinite value,
+#' setting `dfcom` to `Inf`, and issues a warning of class
+#' `causalgenerics_pool_large_sample`. That is the large-sample assumption, and
+#' it gives the largest degrees of freedom, and so the narrowest intervals, the
+#' adjustment can produce, which is why it is announced.
 #'
 #' # The scale the effects are pooled on
 #'
 #' The estimates are pooled as they are stored. A result reports its ratio
 #' effects on the log scale, under the labels `log(rr)` and `log(or)`, which is
-#' the scale the inference is done on and the only one on which averaging the
-#' per-imputation estimates means anything. Nothing here exponentiates, and the
-#' pooled frame carries the same labels the results did. Moving the ratios to
-#' their natural scale is presentation rather than pooling, and belongs where
-#' the same choice is made for a single result.
+#' the scale the inference is done on and the scale on which Rubin's rules are
+#' ordinarily applied to ratio measures, since their sampling distribution is
+#' closer to normal there. Nothing here exponentiates, and the pooled frame
+#' carries the same labels the results did. Use `exponentiate = TRUE` in
+#' [`as.data.frame()`][ipw-pooled-methods] to report the pooled ratios on their
+#' natural scale.
 #'
 #' @param fits The results to pool: a list of `ipw` objects, one per imputed
 #'   dataset, or a `mira`. At least two are needed, since the
@@ -168,7 +174,11 @@
 #' @param dfcom The complete-data degrees of freedom. `NULL`, the default, reads
 #'   them off the results as the section above describes.
 #' @param conf_level The level the pooled bounds report. `NULL`, the default,
-#'   uses the level the results stored, or `0.95` when they store none.
+#'   resolves the level for each reading separately. The marginal reading uses
+#'   the level the results' `estimates` frames store, or `0.95` when they store
+#'   none. The conditional reading is pooled from coefficients, which store no
+#'   level, so it uses `0.95`. Supply `conf_level` to build both readings at the
+#'   same level.
 #'
 #' @return An S3 object of class `ipw_pooled`: a list of the following ten
 #'   components, in this order.
@@ -200,7 +210,8 @@
 #'   \item{`nobs`}{The smallest number of observations any pooled result was
 #'     estimated from.}
 #'   \item{`outcome_link`}{The link every pooled result's outcome model was
-#'     fitted with, which is the scale the effects are reported on.}
+#'     fitted with, which is the scale of the outcome model coefficients the
+#'     conditional reading reports.}
 #'   \item{`alternate`}{The reading the result does not present, in one of two
 #'     shapes. When that reading was pooled it is a list of `effects`, naming
 #'     which reading it is, and `estimates` and `pooling`, the two frames
@@ -248,10 +259,19 @@
 #'
 #' fits <- Map(
 #'   function(completed, estimate, std.err) {
+#'     # The weights are estimated within each completed dataset.
+#'     wt_mod <- glm(z ~ x, family = binomial(), data = completed)
+#'     ps <- fitted(wt_mod)
+#'     wts <- ifelse(completed$z == 1, 1 / ps, 1 / (1 - ps))
 #'     new_ipw(
 #'       estimand = "ate",
-#'       wt_mod = glm(z ~ x, family = binomial(), data = completed),
-#'       outcome_mod = glm(y ~ z, family = quasibinomial(), data = completed),
+#'       wt_mod = wt_mod,
+#'       outcome_mod = glm(
+#'         y ~ z,
+#'         family = quasibinomial(),
+#'         data = completed,
+#'         weights = wts
+#'       ),
 #'       estimates = data.frame(
 #'         effect = c("rd", "log(rr)"),
 #'         estimate = estimate,
@@ -273,12 +293,13 @@
 #'
 #' pooled <- pool_ipw(fits)
 #'
-#' # The pooled effects. The standard errors are wider than the average of the
-#' # per-imputation ones, which is the uncertainty the imputation contributed.
+#' # The pooled effects. Each pooled variance is the mean of the
+#' # within-imputation variances plus the between-imputation variance inflated
+#' # by `1 + 1/m`.
 #' pooled$estimates
 #'
-#' # How much of that uncertainty came from the imputation rather than the data.
-#' pooled$pooling
+#' # Those two components, and the fraction of missing information they imply.
+#' pooled$pooling[c("effect", "ubar", "b", "fmi")]
 #'
 #' # The complete-data count the adjustment used, read off the outcome models.
 #' pooled$dfcom
@@ -289,12 +310,30 @@
 #' # The ratio effect stays on the log scale it was estimated on.
 #' pooled$estimates$effect
 #'
-#' # Both readings are pooled from one call. These outcome models carry no
-#' # corrected covariance, which is what the conditional reading is pooled from,
-#' # so that reading records why it has none rather than refusing the call.
-#' pooled$alternate$effects
+#' # The conditional reading is pooled from the outcome models' coefficients,
+#' # with the corrected covariance each model carries. These models carry none,
+#' # so the pooled result records why that reading is unavailable rather than
+#' # refusing the call.
+#' pooled$alternate$reason
 #'
 #' try(as_conditional(pooled))
+#'
+#' # Outcome models wrapped with a corrected covariance give a result carrying
+#' # both readings. The matrix is written out literally; a method computes it
+#' # from the estimating equations of both steps.
+#' terms <- c("(Intercept)", "z")
+#' corrected <- matrix(
+#'   c(0.10, -0.03, -0.03, 0.15),
+#'   nrow = 2,
+#'   dimnames = list(terms, terms)
+#' )
+#' wrapped <- lapply(fits, function(fit) {
+#'   fit$outcome_mod <- new_ipw_model(fit$outcome_mod, corrected)
+#'   fit
+#' })
+#'
+#' both <- pool_ipw(wrapped)
+#' as_conditional(both)$estimates
 pool_ipw <- function(
   fits,
   ...,

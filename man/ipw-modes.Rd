@@ -49,13 +49,17 @@ result does not support is refused rather than recorded.
 
 Selecting a mode is not the same as having the inference it needs. The
 marginal estimates carry their standard errors in the \code{estimates} frame. The
-conditional coefficients can always be selected and printed on a result that
-supports that mode, but their standard errors, confidence intervals, and
+conditional coefficients' standard errors, confidence intervals, and
 data-frame summary come from the corrected covariance a fitting package
-attaches with \code{\link[=new_ipw_model]{new_ipw_model()}}. Without it, \code{\link[=ipw-accessors]{vcov()}},
+attaches with \code{\link[=new_ipw_model]{new_ipw_model()}}. On a result that supports the conditional
+mode and whose outcome model was never wrapped, the coefficients can still be
+selected and printed: \code{\link[=ipw-accessors]{vcov()}},
 \code{\link[=ipw-accessors]{confint()}}, and \code{as.data.frame()} raise an error of class
 \code{causalgenerics_no_conditional_vcov}, and \code{print()} shows the coefficients
-with a note in place of standard errors.
+with a note in place of standard errors. An outcome model that carries the
+wrapper class with no covariance behind it, or a block that cannot be paired
+with its coefficients, is refused by \code{print()} as well, as \code{\link[=new_ipw]{new_ipw()}}
+describes.
 
 A result supports both modes unless the package that built it said
 otherwise. On such a result neither method errors, selecting a mode twice

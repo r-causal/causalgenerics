@@ -20,13 +20,17 @@
 #'
 #' Selecting a mode is not the same as having the inference it needs. The
 #' marginal estimates carry their standard errors in the `estimates` frame. The
-#' conditional coefficients can always be selected and printed on a result that
-#' supports that mode, but their standard errors, confidence intervals, and
+#' conditional coefficients' standard errors, confidence intervals, and
 #' data-frame summary come from the corrected covariance a fitting package
-#' attaches with [new_ipw_model()]. Without it, [`vcov()`][ipw-accessors],
+#' attaches with [new_ipw_model()]. On a result that supports the conditional
+#' mode and whose outcome model was never wrapped, the coefficients can still be
+#' selected and printed: [`vcov()`][ipw-accessors],
 #' [`confint()`][ipw-accessors], and `as.data.frame()` raise an error of class
 #' `causalgenerics_no_conditional_vcov`, and `print()` shows the coefficients
-#' with a note in place of standard errors.
+#' with a note in place of standard errors. An outcome model that carries the
+#' wrapper class with no covariance behind it, or a block that cannot be paired
+#' with its coefficients, is refused by `print()` as well, as [new_ipw()]
+#' describes.
 #'
 #' A result supports both modes unless the package that built it said
 #' otherwise. On such a result neither method errors, selecting a mode twice

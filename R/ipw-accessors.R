@@ -46,10 +46,11 @@
 #' The covariance the conditional reading reports is the block of the joint
 #' estimation that the fitting package attached with [new_ipw_model()], never
 #' the one the outcome model computed for itself. That one treats the weights
-#' as fixed although they were estimated from the same data, so it is not the
-#' covariance of the two-step estimator and can be too small or too large
-#' depending on the estimand, as [new_ipw_model()] describes. There is
-#' therefore nothing to fall back on when no corrected block is there.
+#' as fixed although they were estimated from the same data, and for an `lm()`
+#' or `glm()` fit it is ordinarily model-based, so it is not the covariance of
+#' the two-step estimator and can be too small or too large, as
+#' [new_ipw_model()] describes. There is therefore nothing to fall back on when
+#' no corrected block is there.
 #' `vcov()` and `confint()` refuse the reading instead, and name which of the
 #' two ways the block can be missing they met. An outcome model that was never
 #' wrapped raises an error of class

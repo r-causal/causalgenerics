@@ -9,12 +9,14 @@
 #'
 #' @details
 #' The covariance a weighted outcome model reports for itself treats its weights
-#' as fixed constants, although they were estimated from the same data. That
-#' covariance is not the covariance of the two-step estimator, and the direction
-#' of the error depends on the estimand. For the ATE with a correctly specified
-#' weighting model fitted by maximum likelihood, a robust variance that treats
-#' the weights as fixed is conservative in large samples; for the ATT it can be
-#' too small or too large (Reifeis and Hudgens, 2022). A method that solves the
+#' as fixed constants, although they were estimated from the same data. For an
+#' `lm()` or `glm()` fit that covariance is ordinarily model-based rather than
+#' robust, and it is not the covariance of the two-step estimator: it can be too
+#' small or too large, with no guaranteed direction. A robust sandwich variance
+#' that treats the weights as fixed is not that covariance either. In large
+#' samples it is conservative for the ATE when the weighting model is correctly
+#' specified and fitted by maximum likelihood, and for the ATT it can be too
+#' small or too large (Reifeis and Hudgens, 2022). A method that solves the
 #' estimating equations of both steps as one stacked system has the covariance
 #' that accounts for both on hand, and wrapping the model is how that block
 #' reaches a caller who writes `vcov(result$outcome_mod)`.
@@ -31,11 +33,14 @@
 #' knows which block of its stacked system belongs to which model. The
 #' conditional mode of an [ipw()] result is stricter: it pairs the block with the
 #' outcome model's coefficients by name, so both margins must carry exactly
-#' `names(coef(model))`, in any order, and a block labeled otherwise is refused
-#' when [`vcov()`][ipw-accessors], [`confint()`][ipw-accessors], or
-#' `as.data.frame()` is asked for that mode. A method whose estimating equations
-#' name the outcome parameters differently renames that block to the
-#' coefficient names before wrapping the outcome model.
+#' `names(coef(model))`, in any order. A block labeled otherwise is refused, with
+#' an error of class `causalgenerics_conditional_vcov_mismatch`, when
+#' [`vcov()`][ipw-accessors], [`confint()`][ipw-accessors], `as.data.frame()`,
+#' or `print()` is asked for that mode, and by [pool_ipw()] when it pools that
+#' mode; when the call names the other mode, [pool_ipw()] records the refusal
+#' under `alternate` instead. A method whose estimating equations name the
+#' outcome parameters differently renames that block to the coefficient names
+#' before wrapping the outcome model.
 #'
 #' @param model The fitted component model to wrap, such as the outcome model or
 #'   the weighting model of an [ipw()] result.
@@ -57,7 +62,7 @@
 #' @references
 #' Reifeis, S. A. and Hudgens, M. G. (2022). On variance of the treatment effect
 #' in the treated when estimated by inverse probability weighting. *American
-#' Journal of Epidemiology*, 191(6), 1092-1097.
+#' Journal of Epidemiology*, 191(6), 1092-1097. \doi{10.1093/aje/kwac014}
 #'
 #' @seealso [new_ipw()] for the result these models are components of, and
 #'   [ipw-accessors] for the accessors on the result itself.

@@ -189,12 +189,12 @@ as fixed although they were estimated from the same data, and for an \code{lm()}
 or \code{glm()} fit it is ordinarily model-based, so it is not the covariance of
 the two-step estimator and can be too small or too large, as
 \code{\link[=new_ipw_model]{new_ipw_model()}} describes. The outcome model of an augmented result from
-\code{\link[=new_aipw]{new_aipw()}} is fitted without weights, so no weights are treated as fixed,
-but its own covariance is still not the block to report: for an \code{lm()} or
-\code{glm()} fit it is ordinarily model-based, while the block a method attaches
-is the outcome model's part of the sandwich for the stacked estimating
-equations. There is therefore nothing to fall back on when no corrected block
-is there.
+\code{\link[=new_aipw]{new_aipw()}} is fitted without weights, so its coefficients, and their block
+of the joint covariance, do not depend on the weighting model. Its own
+covariance is still not the block to report: for an \code{lm()} or \code{glm()} fit it
+is ordinarily model-based, while the block a method attaches is the outcome
+model's part of the sandwich for the stacked estimating equations. There is
+therefore nothing to fall back on when no corrected block is there.
 \code{vcov()} and \code{confint()} refuse the reading instead, and name which of the
 two ways the block can be missing they met. An outcome model that was never
 wrapped raises an error of class

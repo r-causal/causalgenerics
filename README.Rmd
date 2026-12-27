@@ -63,7 +63,7 @@ causalgenerics owns eight generics: `ipw()`, `aipw()`, `as_marginal()`, `as_cond
 ### Inverse probability weighting
 
 - `ipw()` estimates causal effects from a fitted weighting model and a weighted outcome model. propensity provides methods for propensity score models such as a `glm()` fit, and balancing provides one for its fitted balancing weights.
-- `aipw()` estimates causal effects by augmented inverse probability weighting, a doubly robust method. It takes a fitted weighting model and an outcome model fitted without weights. Packages that define the weighting model classes, such as propensity, provide the methods.
+- `aipw()` estimates causal effects by augmented inverse probability weighting, a doubly robust method. It takes a fitted weighting model and an outcome model fitted without weights. Packages such as propensity provide the methods for the weighting models they support.
 - `as_marginal()` presents a result's causal contrast estimates, and `as_conditional()` presents the outcome model's coefficients, for a result that supports that reading.
 - `pool_ipw()` combines results fitted to multiply imputed datasets by Rubin's rules, with the Barnard-Rubin small-sample degrees of freedom. The results must all come from the same estimator. It returns an `ipw_pooled` result for `ipw()` results, and for `aipw()` results an `aipw_pooled` result, a subclass of `ipw_pooled`.
 

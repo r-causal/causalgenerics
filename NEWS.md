@@ -3,8 +3,8 @@
 * New generic `aipw()` for augmented inverse probability weighted (doubly
   robust) estimation. Like `ipw()`, it dispatches on the weighting object, such
   as a fitted propensity score model, and a method also takes an outcome model
-  fitted without weights. The methods live in the packages that own those model
-  classes, such as propensity.
+  fitted without weights. Packages such as propensity provide the methods for
+  the weighting models they support.
 
 * The new constructor `new_aipw()` builds the result an `aipw()` method returns.
   It takes the same eight fields as `new_ipw()` and makes the same checks. The

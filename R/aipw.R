@@ -11,20 +11,22 @@
 #' @details
 #' For each exposure level, the augmented estimator adds a weighted mean of the
 #' outcome model's residuals to the mean of the model's predictions under that
-#' level. The weights come from the propensity score or weighting object. The
-#' estimator is doubly robust because it is consistent when either model is
-#' correctly specified. [ipw()] takes an outcome model fitted with the weights.
-#' `aipw()` takes one fitted without them and applies the weights to its
-#' residuals instead, so the two generics take different outcome models.
+#' level. The weights come from the propensity score or weighting object. For an
+#' estimand whose target population does not depend on the weighting model, such
+#' as the average treatment effect, the estimator is doubly robust: it is
+#' consistent when either model is correctly specified. Each method documents
+#' what holds for the other estimands it supports. [ipw()] takes an outcome
+#' model fitted with the weights. `aipw()` takes one fitted without them and
+#' applies the weights to its residuals instead, so the two generics take
+#' different outcome models.
 #'
 #' This package defines the generic and the shared result class its methods
-#' return. The methods themselves live in the packages that own the relevant
-#' model classes, such as `propensity` for propensity score models and,
-#' potentially, `balancing` for balancing weight fits. Like [ipw()], `aipw()`
-#' dispatches on the weighting object, `wt_mod`, so a package that implements
-#' both generics registers their methods for the same weighting class. Each
-#' method documents the outcome model classes, estimands, and further arguments
-#' it accepts.
+#' return. The methods themselves live in other packages, such as `propensity`
+#' for propensity score models and, potentially, `balancing` for balancing
+#' weight fits. Like [ipw()], `aipw()` dispatches on the weighting object,
+#' `wt_mod`, so a package that implements both generics registers their methods
+#' for the same weighting class. Each method documents the outcome model
+#' classes, estimands, and further arguments it accepts.
 #'
 #' A method builds its return value with [new_aipw()], which gives it the
 #' fields of an [ipw()] result and every method registered against that class.
@@ -158,6 +160,8 @@ aipw <- function(wt_mod, outcome_mod, ...) {
 #'   model, with the corrected covariance a method attaches with
 #'   [new_ipw_model()]. As for an `ipw` result, that covariance is the outcome
 #'   model's block of the covariance of the joint estimation of both models.
+#'   Because the outcome model is fitted without weights, its coefficients do
+#'   not depend on the weighting model, and neither does that block.
 #' * `nobs()` counts the observations the outcome model was fitted on, and
 #'   `df.residual()` reads the fitted variance object, as for any result.
 #' * `weights()` returns `NULL`, because the outcome model was fitted without

@@ -95,6 +95,8 @@ conditional reading reports the coefficients of the unweighted outcome
 model, with the corrected covariance a method attaches with
 \code{\link[=new_ipw_model]{new_ipw_model()}}. As for an \code{ipw} result, that covariance is the outcome
 model's block of the covariance of the joint estimation of both models.
+Because the outcome model is fitted without weights, its coefficients do
+not depend on the weighting model, and neither does that block.
 \item \code{nobs()} counts the observations the outcome model was fitted on, and
 \code{df.residual()} reads the fitted variance object, as for any result.
 \item \code{weights()} returns \code{NULL}, because the outcome model was fitted without

@@ -31,20 +31,22 @@ estimated.
 \details{
 For each exposure level, the augmented estimator adds a weighted mean of the
 outcome model's residuals to the mean of the model's predictions under that
-level. The weights come from the propensity score or weighting object. The
-estimator is doubly robust because it is consistent when either model is
-correctly specified. \code{\link[=ipw]{ipw()}} takes an outcome model fitted with the weights.
-\code{aipw()} takes one fitted without them and applies the weights to its
-residuals instead, so the two generics take different outcome models.
+level. The weights come from the propensity score or weighting object. For an
+estimand whose target population does not depend on the weighting model, such
+as the average treatment effect, the estimator is doubly robust: it is
+consistent when either model is correctly specified. Each method documents
+what holds for the other estimands it supports. \code{\link[=ipw]{ipw()}} takes an outcome
+model fitted with the weights. \code{aipw()} takes one fitted without them and
+applies the weights to its residuals instead, so the two generics take
+different outcome models.
 
 This package defines the generic and the shared result class its methods
-return. The methods themselves live in the packages that own the relevant
-model classes, such as \code{propensity} for propensity score models and,
-potentially, \code{balancing} for balancing weight fits. Like \code{\link[=ipw]{ipw()}}, \code{aipw()}
-dispatches on the weighting object, \code{wt_mod}, so a package that implements
-both generics registers their methods for the same weighting class. Each
-method documents the outcome model classes, estimands, and further arguments
-it accepts.
+return. The methods themselves live in other packages, such as \code{propensity}
+for propensity score models and, potentially, \code{balancing} for balancing
+weight fits. Like \code{\link[=ipw]{ipw()}}, \code{aipw()} dispatches on the weighting object,
+\code{wt_mod}, so a package that implements both generics registers their methods
+for the same weighting class. Each method documents the outcome model
+classes, estimands, and further arguments it accepts.
 
 A method builds its return value with \code{\link[=new_aipw]{new_aipw()}}, which gives it the
 fields of an \code{\link[=ipw]{ipw()}} result and every method registered against that class.

@@ -82,8 +82,8 @@ them.
   fitted balancing weights.
 - `aipw()` estimates causal effects by augmented inverse probability
   weighting, a doubly robust method. It takes a fitted weighting model
-  and an outcome model fitted without weights. Packages that define the
-  weighting model classes, such as propensity, provide the methods.
+  and an outcome model fitted without weights. Packages such as
+  propensity provide the methods for the weighting models they support.
 - `as_marginal()` presents a result’s causal contrast estimates, and
   `as_conditional()` presents the outcome model’s coefficients, for a
   result that supports that reading.

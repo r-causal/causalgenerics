@@ -3,6 +3,7 @@
 \name{ipw-pooled-methods}
 \alias{ipw-pooled-methods}
 \alias{print.ipw_pooled}
+\alias{print.aipw_pooled}
 \alias{coef.ipw_pooled}
 \alias{vcov.ipw_pooled}
 \alias{confint.ipw_pooled}
@@ -12,6 +13,8 @@
 \title{Methods for a pooled inverse probability weighted result}
 \usage{
 \method{print}{ipw_pooled}(x, ...)
+
+\method{print}{aipw_pooled}(x, ...)
 
 \method{coef}{ipw_pooled}(object, ..., effects = NULL)
 
@@ -36,7 +39,8 @@
 \method{estimand}{ipw_pooled}(x, ...)
 }
 \arguments{
-\item{x}{An \code{ipw_pooled} object.}
+\item{x}{An \code{ipw_pooled} object, or for \code{print.aipw_pooled()} an
+\code{aipw_pooled} one.}
 
 \item{...}{Further arguments. These methods ignore them, except that
 \code{as.data.frame()} refuses, with an error of class
@@ -135,6 +139,11 @@ These live here for the reason the \code{ipw} methods do. Two packages each
 registering \code{print.ipw_pooled()} would collide in the shared S3 method table,
 and a caller writing against a pooled result would then get the method of
 whichever package's namespace was loaded last rather than the contract.
+
+A pooled set of augmented results, of class \code{c("aipw_pooled", "ipw_pooled")}, answers to every one of these methods. Its \code{print()} method
+writes the same summary under a first line naming the augmented estimator,
+so that the pooled estimates are not read as those of the plain weighted
+one.
 
 Everything they read is a field \code{\link[=pool_ipw]{pool_ipw()}} wrote. They recompute no
 pooling, so a result read back out of a saved file answers exactly as one

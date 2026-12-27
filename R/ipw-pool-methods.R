@@ -18,6 +18,12 @@
 #' and a caller writing against a pooled result would then get the method of
 #' whichever package's namespace was loaded last rather than the contract.
 #'
+#' A pooled set of augmented results, of class `c("aipw_pooled",
+#' "ipw_pooled")`, answers to every one of these methods. Its `print()` method
+#' writes the same summary under a first line naming the augmented estimator,
+#' so that the pooled estimates are not read as those of the plain weighted
+#' one.
+#'
 #' Everything they read is a field [pool_ipw()] wrote. They recompute no
 #' pooling, so a result read back out of a saved file answers exactly as one
 #' just built does.
@@ -120,7 +126,8 @@
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients
 #' that describe nothing once exponentiated.
 #'
-#' @param x An `ipw_pooled` object.
+#' @param x An `ipw_pooled` object, or for `print.aipw_pooled()` an
+#'   `aipw_pooled` one.
 #' @param object An `ipw_pooled` object.
 #' @param parm The rows to report an interval for, given either as the effect
 #'   labels or as their positions. Missing means all of them.
@@ -273,11 +280,43 @@ NULL
 #' @rdname ipw-pooled-methods
 #' @export
 print.ipw_pooled <- function(x, ...) {
+  print_ipw_pooled(
+    x,
+    title = "Pooled Inverse Probability Weight Estimator",
+    call = sys.call()
+  )
+}
+
+#' @rdname ipw-pooled-methods
+#' @export
+print.aipw_pooled <- function(x, ...) {
+  print_ipw_pooled(
+    x,
+    title = "Pooled Augmented Inverse Probability Weight Estimator",
+    call = sys.call()
+  )
+}
+
+#' Write the summary of a pooled result
+#'
+#' The body of `print.ipw_pooled()`, shared with `print.aipw_pooled()`. A pooled
+#' set of augmented results is summarized exactly as a pooled set of plain ones
+#' is, under a first line naming the estimator that was pooled, so that line is
+#' the argument and everything else is written once.
+#'
+#' @param x An `ipw_pooled` result.
+#' @param title The first line, naming the estimator.
+#' @param call The print method's call, which a refusal names.
+#'
+#' @return `x`, invisibly.
+#'
+#' @noRd
+print_ipw_pooled <- function(x, title, call) {
   # The mode is read first, so that a result recording something that is not a
   # reading is refused before any of the summary reaches the console.
-  effects <- ipw_effects(x)
+  effects <- ipw_effects(x, call = call)
 
-  cat("Pooled Inverse Probability Weight Estimator\n")
+  cat(title, "\n", sep = "")
   cat("Estimand:", toupper(x$estimand), "\n")
   cat("Effects:", ipw_effects_label(effects), "\n")
   # The two facts an unpooled result has no counterpart for. How many analyses

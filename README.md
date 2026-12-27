@@ -57,7 +57,7 @@ package rather than installing it directly.
 
 ## What causalgenerics provides
 
-causalgenerics owns seven generics: `ipw()`, `as_marginal()`,
+causalgenerics owns eight generics: `ipw()`, `aipw()`, `as_marginal()`,
 `as_conditional()`, `ess()`, `is_causal_wt()`, `estimand()`, and
 `estimand<-()`. Alongside them it supplies the classes those generics
 return or are written against, the constructors that build them, and the
@@ -80,12 +80,16 @@ them.
   weighted outcome model. propensity provides methods for propensity
   score models such as a `glm()` fit, and balancing provides one for its
   fitted balancing weights.
+- `aipw()` estimates causal effects by augmented (doubly robust) inverse
+  probability weighting, from a fitted weighting model and an unweighted
+  outcome model. Its methods live in the packages that own those model
+  classes, such as propensity.
 - `as_marginal()` presents a result’s causal contrast estimates, and
   `as_conditional()` presents the outcome model’s coefficients, for a
   result that supports that reading.
-- `pool_ipw()` combines results fitted to multiply imputed datasets by
-  Rubin’s rules, with the Barnard-Rubin small-sample degrees of freedom,
-  and returns an `ipw_pooled` result.
+- `pool_ipw()` combines `ipw()` or `aipw()` results fitted to multiply
+  imputed datasets by Rubin’s rules, with the Barnard-Rubin small-sample
+  degrees of freedom, and returns an `ipw_pooled` result.
 
 The `ipw` and `ipw_pooled` classes both support `print()`, `coef()`,
 `vcov()`, `confint()`, `nobs()`, `estimand()`, and `as.data.frame()`.
@@ -118,7 +122,8 @@ supplied.
   `causal_wts_ptype2()` supplies the shared rule for combining two
   weight vectors of one class.
 - `new_ipw()` builds the `ipw` result an `ipw()` method returns, so that
-  it carries the shared reporting methods.
+  it carries the shared reporting methods, and `new_aipw()` builds the
+  augmented result an `aipw()` method returns, which inherits them.
 - `new_ipw_model()` attaches the covariance implied by the two-step
   estimation to a component model of an `ipw` result, which is what the
   conditional reading reports its standard errors from.

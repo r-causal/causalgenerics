@@ -100,6 +100,7 @@ outcome_mod <- lm(y ~ z, data = dat, weights = wt_mod$wts)
 ipw(wt_mod, outcome_mod)
 }
 \seealso{
-\code{\link[=new_ipw]{new_ipw()}}, the constructor every method returns through, and the
-\code{propensity} and \code{balancing} packages for methods.
+\code{\link[=new_ipw]{new_ipw()}}, the constructor every method returns through, \code{\link[=aipw]{aipw()}}
+for the augmented estimator, and the \code{propensity} and \code{balancing} packages
+for methods.
 }

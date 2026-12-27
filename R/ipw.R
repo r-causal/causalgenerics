@@ -30,8 +30,9 @@
 #'   their standard errors alongside the models they came from. See [new_ipw()]
 #'   for the components and their order.
 #'
-#' @seealso [new_ipw()], the constructor every method returns through, and the
-#'   `propensity` and `balancing` packages for methods.
+#' @seealso [new_ipw()], the constructor every method returns through, [aipw()]
+#'   for the augmented estimator, and the `propensity` and `balancing` packages
+#'   for methods.
 #'
 #' @export
 #'

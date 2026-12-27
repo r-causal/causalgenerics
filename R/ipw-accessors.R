@@ -2,7 +2,7 @@
 #'
 #' @description
 #' The accessors a fitted model answers to, defined for the class [new_ipw()]
-#' constructs.
+#' constructs and inherited by the augmented results [new_aipw()] constructs.
 #'
 #' * `coef()` returns the effect estimates.
 #' * `vcov()` returns the covariance of those estimates.
@@ -174,7 +174,10 @@
 #'
 #' `weights()` returns the outcome model's weights as its model frame stores
 #' them, so a concrete weight class such as `psw` comes back as itself, or
-#' `NULL` when the outcome model was fitted unweighted.
+#' `NULL` when the outcome model was fitted unweighted. The outcome model of an
+#' augmented result from [new_aipw()] is fitted unweighted, so `weights()` on
+#' one gives `NULL`: the weights its residuals were averaged with are built
+#' from the weighting object inside the method that fitted it.
 #'
 #' `model.frame()` returns the outcome model's model frame, which is the data
 #' the reported estimates were computed from. The `(weights)` column a weighted

@@ -67,12 +67,13 @@ stop_pool_mismatch <- function(field, values, call = sys.call(-1)) {
 }
 
 # What the results disagreed about, as the message names it. The field names are
-# the pooled result's own, and four of the six are a component of it, but a
+# the pooled result's own, and four of the seven are a component of it, but a
 # message reading "`effects` must be the same" would name a field where the
 # reader is thinking about a property of their analysis.
 pool_field_label <- function(field) {
   switch(
     field,
+    estimator = "The estimator",
     estimand = "The estimand",
     se_method = "The standard error method",
     effects = "The presentation mode",

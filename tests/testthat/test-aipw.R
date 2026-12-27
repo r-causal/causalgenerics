@@ -370,7 +370,7 @@ test_that("print() on an aipw result writes the tables print() on an ipw one doe
 
 test_that("print() returns an aipw result invisibly", {
   res <- aipw_result()
-  utils::capture.output(returned <- withVisible(print(res)))
+  returned <- withr::with_output_sink(nullfile(), withVisible(print(res)))
   expect_false(returned$visible)
   expect_identical(returned$value, res)
 })
@@ -442,7 +442,11 @@ test_that("model.frame() returns the unweighted outcome model's frame whole", {
 
   mf <- model.frame(res)
   expect_identical(colnames(mf), c("y", "z", "x"))
-  expect_identical(mf, model.frame(res$outcome_mod))
+  # Selecting the columns drops the `terms` attribute, as it does for an `ipw`
+  # result, so the comparison is of everything else.
+  expected <- model.frame(res$outcome_mod)
+  attr(expected, "terms") <- NULL
+  expect_identical(mf, expected)
 })
 
 # ---- pool_ipw() --------------------------------------------------------------

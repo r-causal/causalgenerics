@@ -1,3 +1,24 @@
+# causalgenerics (development version)
+
+* New generic `aipw()` for augmented inverse probability weighted (doubly
+  robust) estimation. A method takes a fitted propensity score or weighting
+  object and a fitted unweighted outcome model and dispatches on the weighting
+  object, as `ipw()` does. The methods live in the packages that own those
+  model classes, such as propensity.
+
+* New `new_aipw()` builds the result an `aipw()` method returns. It takes the
+  eight fields of `new_ipw()`, makes the same checks, and returns a result of
+  class `c("aipw", "ipw")`, so every `ipw` accessor, both presentation modes,
+  and `pool_ipw()` work on it unchanged. Its `print()` method names the
+  augmented estimator and heads the outcome model `Outcome Model
+  (unweighted):`. `weights()` on such a result is `NULL`, since its outcome
+  model is fitted without weights.
+
+* `pool_ipw()` on a set of augmented results returns a result of class
+  `c("aipw_pooled", "ipw_pooled")`, which prints as the pooled augmented
+  estimator. A set mixing augmented and plain results is refused with an error
+  of class `causalgenerics_pool_mismatch_estimator`.
+
 # causalgenerics 0.2.0
 
 ## Breaking changes

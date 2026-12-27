@@ -26,6 +26,12 @@
 #' analysis reports, and the interval and the p-value are referred to t on them
 #' rather than to the normal.
 #'
+#' Augmented results built with [new_aipw()] are pooled the same way, since they
+#' report through the same fields. The pooled result then carries the class
+#' `aipw_pooled` in front of `ipw_pooled`, which is what records that the
+#' estimates it pooled were augmented ones, and it prints under the augmented
+#' estimator's name.
+#'
 #' `mice` is not a dependency, and nothing here is imported from it. A `mira` is
 #' recognized by its class, and `pool_ipw()` uses only its `analyses` component,
 #' so a package that produces one by another route is answered the same way.
@@ -79,15 +85,17 @@
 #'
 #' The pooled estimate of an effect is an average of the per-imputation ones, so
 #' the results have to be estimating the same things the same way. The results
-#' must agree about their `estimand`, their `se_method`, and the link their
-#' outcome models were fitted with. They must also agree about the presentation
+#' must agree about the estimator they report, augmented or not; about their
+#' `estimand`, their `se_method`, and the link their outcome models were fitted
+#' with. They must also agree about the presentation
 #' mode they record, unless `effects` is supplied; about the effects they report
 #' in the reading being pooled; and about the confidence level they store for
 #' that reading, unless `conf_level` is supplied. The paragraphs below give the
 #' detail. A set that breaks one of these requirements is refused with an error
 #' of class
 #' `causalgenerics_pool_mismatch`, and of a second class naming which of those
-#' it was: `causalgenerics_pool_mismatch_estimand`,
+#' it was: `causalgenerics_pool_mismatch_estimator`,
+#' `causalgenerics_pool_mismatch_estimand`,
 #' `causalgenerics_pool_mismatch_se_method`,
 #' `causalgenerics_pool_mismatch_effects` for the presentation mode,
 #' `causalgenerics_pool_mismatch_labels` for the effects reported,
@@ -96,9 +104,9 @@
 #' about travels on the condition under `field`, and the differing values under
 #' `values`.
 #'
-#' Those requirements are not all of one kind. The estimand, the standard error
-#' method, and the outcome model link describe the results rather than a reading
-#' of them, and so does the presentation mode when `effects` leaves it to be
+#' Those requirements are not all of one kind. The estimator, the estimand, the
+#' standard error method, and the outcome model link describe the results
+#' rather than a reading of them, and so does the presentation mode when `effects` leaves it to be
 #' read; a disagreement about any of those refuses the call. Which effects a
 #' result reports and what level it reported them at are properties of one
 #' reading of it, and those requirements bind the reading being pooled: a
@@ -160,7 +168,8 @@
 #' natural scale.
 #'
 #' @param fits The results to pool: a list of `ipw` objects, one per imputed
-#'   dataset, or a `mira`. At least two are needed, since the
+#'   dataset, or a `mira`. Augmented results from [aipw()] are `ipw` objects
+#'   too, and a set of them pools to an augmented pooled result. At least two are needed, since the
 #'   between-imputation variance is estimated from the spread across them.
 #' @param ... These dots exist so that every argument after `fits` is matched by
 #'   name. Passing anything through them is an error.
@@ -180,8 +189,9 @@
 #'   level, so it uses `0.95`. Supply `conf_level` to build both readings at the
 #'   same level.
 #'
-#' @return An S3 object of class `ipw_pooled`: a list of the following ten
-#'   components, in this order.
+#' @return An S3 object of class `ipw_pooled`, or of class
+#'   `c("aipw_pooled", "ipw_pooled")` when the results pooled are augmented: a
+#'   list of the following ten components, in this order.
 #' \describe{
 #'   \item{`estimand`}{The causal estimand every pooled result targeted.}
 #'   \item{`estimates`}{A data frame with one row per effect and the following
@@ -361,6 +371,12 @@ pool_ipw <- function(
   fits <- pool_analyses(fits, call = call)
   m <- length(fits)
 
+  # Checked before anything the two estimators share. An augmented result and a
+  # plain one estimate the same contrast under different assumptions about
+  # which model is right, so an average of the two describes neither, and the
+  # pooled result has to say which estimator it pooled.
+  estimator <- pool_common(fits, ipw_estimator, "estimator", call)
+
   estimand <- pool_common(fits, function(x) x$estimand, "estimand", call)
   se_method <- pool_common(fits, function(x) x$se_method, "se_method", call)
   link <- pool_common(
@@ -411,8 +427,45 @@ pool_ipw <- function(
     dfcom = dfcom,
     nobs = min(vapply(fits, stats::nobs, integer(1))),
     outcome_link = link,
-    alternate = pool_alternate(fits, mode, conf_level, dfcom, call = call)
+    alternate = pool_alternate(fits, mode, conf_level, dfcom, call = call),
+    class = pooled_class(estimator)
   )
+}
+
+#' The estimator an `ipw` result reports
+#'
+#' A result built with [new_aipw()] reports the augmented estimator, and any
+#' other result inheriting from `ipw` reports the plain weighted one. Read by
+#' class, since the class is the only thing that tells the two apart: they
+#' share every field.
+#'
+#' @param x An `ipw` result.
+#'
+#' @return `"aipw"` or `"ipw"`.
+#'
+#' @noRd
+ipw_estimator <- function(x) {
+  if (inherits(x, "aipw")) "aipw" else "ipw"
+}
+
+#' The class of a pooled result, from the estimator it pooled
+#'
+#' A pooled set of augmented results is an `ipw_pooled` result with
+#' `aipw_pooled` in front, so that it answers every pooled method and prints
+#' under the estimator's own name. The subclass is the whole record of it: the
+#' fields of the two are the same.
+#'
+#' @param estimator `"aipw"` or `"ipw"`, as `ipw_estimator()` reads it.
+#'
+#' @return A character vector of classes.
+#'
+#' @noRd
+pooled_class <- function(estimator) {
+  if (identical(estimator, "aipw")) {
+    c("aipw_pooled", "ipw_pooled")
+  } else {
+    "ipw_pooled"
+  }
 }
 
 #' The mode the results agree on
@@ -624,8 +677,10 @@ pool_alternate <- function(
 #' @param alternate The reading that was not pooled actively, as
 #'   `pool_alternate()` records it: a list naming that reading and holding
 #'   either its two frames or the reason it has none.
+#' @param class The class vector, which is `"ipw_pooled"` for plain results and
+#'   has `"aipw_pooled"` in front of it for augmented ones.
 #'
-#' @return An S3 object of class `ipw_pooled`.
+#' @return An S3 object of class `class`.
 #'
 #' @noRd
 new_ipw_pooled <- function(
@@ -638,7 +693,8 @@ new_ipw_pooled <- function(
   dfcom,
   nobs,
   outcome_link,
-  alternate
+  alternate,
+  class = "ipw_pooled"
 ) {
   structure(
     list(
@@ -653,7 +709,7 @@ new_ipw_pooled <- function(
       outcome_link = outcome_link,
       alternate = alternate
     ),
-    class = "ipw_pooled"
+    class = class
   )
 }
 

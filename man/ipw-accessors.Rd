@@ -119,7 +119,10 @@ residual degrees of freedom.
 
 \code{weights()} returns the outcome model's weights as its model frame stores
 them, so a concrete weight class such as \code{psw} comes back as itself, or
-\code{NULL} when the outcome model was fitted unweighted.
+\code{NULL} when the outcome model was fitted unweighted. The outcome model of an
+augmented result from \code{\link[=new_aipw]{new_aipw()}} is fitted unweighted, so \code{weights()} on
+one gives \code{NULL}: the weights its residuals were averaged with are built
+from the weighting object inside the method that fitted it.
 
 \code{model.frame()} returns the outcome model's model frame, which is the data
 the reported estimates were computed from. The \code{(weights)} column a weighted
@@ -137,7 +140,7 @@ assignment is told that no method exists.
 }
 \description{
 The accessors a fitted model answers to, defined for the class \code{\link[=new_ipw]{new_ipw()}}
-constructs.
+constructs and inherited by the augmented results \code{\link[=new_aipw]{new_aipw()}} constructs.
 \itemize{
 \item \code{coef()} returns the effect estimates.
 \item \code{vcov()} returns the covariance of those estimates.

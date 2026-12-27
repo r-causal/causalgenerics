@@ -327,26 +327,71 @@ new_ipw <- function(
   effects = "marginal",
   readings = c("marginal", "conditional")
 ) {
+  build_ipw_result(
+    estimand = estimand,
+    wt_mod = wt_mod,
+    outcome_mod = outcome_mod,
+    estimates = estimates,
+    se_method = se_method,
+    fit = fit,
+    effects = effects,
+    readings = readings,
+    class = "ipw",
+    call = sys.call()
+  )
+}
+
+#' Check and assemble the fields of an `ipw` result
+#'
+#' The body of [new_ipw()], shared with [new_aipw()] so that the checks and the
+#' field order are written once for every class built on the contract. A
+#' subclass is a different estimator reporting through the same fields, and two
+#' copies of the checks would be two places for the contract to drift apart.
+#'
+#' The call is an argument rather than something each check resolves for itself.
+#' Resolved from here it would name this helper, and a caller who wrote
+#' `new_aipw()` would be told about a function they never called.
+#'
+#' @param estimand,wt_mod,outcome_mod,estimates,se_method,fit,effects,readings
+#'   The fields, as [new_ipw()] documents them.
+#' @param class The class vector of the result, ending in `"ipw"`.
+#' @param call The constructor's call, which every refusal names.
+#'
+#' @return An S3 object of class `class`.
+#'
+#' @noRd
+build_ipw_result <- function(
+  estimand,
+  wt_mod,
+  outcome_mod,
+  estimates,
+  se_method,
+  fit,
+  effects,
+  readings,
+  class,
+  call
+) {
   # The mode is the one field with a fixed set of values, and a misspelling
   # stored unchecked would sit in the result until something downstream branched
   # on it and took the branch neither reading names.
-  check_ipw_effects(effects)
+  check_ipw_effects(effects, call = call)
 
   # The readings are checked against the mode as well as on their own, since a
   # result recording a reading it does not support is a result every method
   # downstream would have to have an answer for.
-  check_ipw_readings(readings, effects)
+  check_ipw_readings(readings, effects, call = call)
 
   # The estimates frame is what every surface of a result reports from, and each
   # of them begins by reading the `effect` column, so a component of another
   # shape fails at whichever surface a caller reaches first rather than where it
   # was handed over.
-  check_estimates_effect(estimates)
+  check_estimates_effect(estimates, call = call)
 
   # The optional `group` column completes a row's label, so a column of the
   # wrong kind relabels every row it keys without failing anywhere, which is the
   # shape of mistake a constructor is worth having.
-  check_estimates_group(estimates)
+  check_estimates_group(estimates, call = call)
 
   structure(
     list(
@@ -359,7 +404,7 @@ new_ipw <- function(
       effects = effects,
       readings = readings
     ),
-    class = "ipw"
+    class = class
   )
 }
 
@@ -374,12 +419,37 @@ new_ipw <- function(
 #' @rdname new_ipw
 #' @export
 print.ipw <- function(x, ...) {
+  print_ipw_result(
+    x,
+    title = "Inverse Probability Weight Estimator",
+    outcome_heading = "Outcome Model:",
+    call = sys.call()
+  )
+}
+
+#' Write the summary of an `ipw` result
+#'
+#' The body of `print.ipw()`, shared with `print.aipw()`. The two estimators
+#' report through the same fields and the same tables, and differ only in what
+#' the summary calls the estimator and the outcome model, so those two strings
+#' are the arguments and everything else is written once.
+#'
+#' @param x An `ipw` result.
+#' @param title The first line, naming the estimator.
+#' @param outcome_heading The heading above the outcome model's call.
+#' @param call The print method's call, which a refusal raised while the
+#'   conditional table is built names.
+#'
+#' @return `x`, invisibly.
+#'
+#' @noRd
+print_ipw_result <- function(x, title, outcome_heading, call) {
   # The mode decides which table is written, and it is read first so that a
   # result recording something that is not a reading is refused before any of
   # the summary reaches the console.
-  effects <- ipw_effects(x)
+  effects <- ipw_effects(x, call = call)
 
-  cat("Inverse Probability Weight Estimator\n")
+  cat(title, "\n", sep = "")
   cat("Estimand:", toupper(x$estimand), "\n")
   # The mode is a fact about the result rather than about the table, so it is
   # reported here beside the estimand as well as in the table's own heading.
@@ -389,13 +459,13 @@ print.ipw <- function(x, ...) {
   cat("  Call:", format_model_call(x$wt_mod), "\n")
   cat("\n")
 
-  cat("Outcome Model:\n")
+  cat(outcome_heading, "\n", sep = "")
   cat("  Call:", format_model_call(x$outcome_mod), "\n")
 
   cat("\n")
 
   if (effects == "conditional") {
-    print_conditional_estimates(x$outcome_mod)
+    print_conditional_estimates(x$outcome_mod, call = call)
   } else {
     print_marginal_estimates(x$estimates)
   }
@@ -506,19 +576,19 @@ print_effect_table <- function(estimates) {
 #' covariance is never asked for.
 #'
 #' @param model The result's `outcome_mod`.
+#' @param call The print method's call, which a refusal names.
 #'
 #' @return `NULL`, invisibly. Called for the table it writes.
 #'
 #' @noRd
 #' @importFrom stats coef pnorm printCoefmat
-print_conditional_estimates <- function(model) {
-  # Taken here rather than left to the helper's own default. The covariance is
-  # asked for inside `tryCatch()`, and a call the helper resolved from there
-  # would name one of `tryCatch()`'s internal frames instead of the method the
-  # caller invoked. Reading it eagerly, before anything else runs, is what makes
-  # a condition raised further down name `print.ipw()` the way the one an
+print_conditional_estimates <- function(model, call) {
+  # Passed in rather than left to the covariance helper's own default. The
+  # covariance is asked for inside `tryCatch()`, and a call the helper resolved
+  # from there would name one of `tryCatch()`'s internal frames instead of the
+  # method the caller invoked. Taking the print method's call is what makes a
+  # condition raised further down name `print.ipw()` the way the one an
   # accessor raises names the accessor.
-  call <- sys.call(-1)
 
   cat("Conditional estimates (outcome model):\n")
 

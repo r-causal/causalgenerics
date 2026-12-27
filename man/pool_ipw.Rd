@@ -8,7 +8,8 @@ pool_ipw(fits, ..., effects = NULL, dfcom = NULL, conf_level = NULL)
 }
 \arguments{
 \item{fits}{The results to pool: a list of \code{ipw} objects, one per imputed
-dataset, or a \code{mira}. At least two are needed, since the
+dataset, or a \code{mira}. Augmented results from \code{\link[=aipw]{aipw()}} are \code{ipw} objects
+too, and a set of them pools to an augmented pooled result. At least two are needed, since the
 between-imputation variance is estimated from the spread across them.}
 
 \item{...}{These dots exist so that every argument after \code{fits} is matched by
@@ -33,8 +34,9 @@ level, so it uses \code{0.95}. Supply \code{conf_level} to build both readings a
 same level.}
 }
 \value{
-An S3 object of class \code{ipw_pooled}: a list of the following ten
-components, in this order.
+An S3 object of class \code{ipw_pooled}, or of class
+\code{c("aipw_pooled", "ipw_pooled")} when the results pooled are augmented: a
+list of the following ten components, in this order.
 \describe{
 \item{\code{estimand}}{The causal estimand every pooled result targeted.}
 \item{\code{estimates}}{A data frame with one row per effect and the following
@@ -102,6 +104,12 @@ few imputations the pooled degrees of freedom can be far below what a single
 analysis reports, and the interval and the p-value are referred to t on them
 rather than to the normal.
 
+Augmented results built with \code{\link[=new_aipw]{new_aipw()}} are pooled the same way, since they
+report through the same fields. The pooled result then carries the class
+\code{aipw_pooled} in front of \code{ipw_pooled}, which is what records that the
+estimates it pooled were augmented ones, and it prints under the augmented
+estimator's name.
+
 \code{mice} is not a dependency, and nothing here is imported from it. A \code{mira} is
 recognized by its class, and \code{pool_ipw()} uses only its \code{analyses} component,
 so a package that produces one by another route is answered the same way.
@@ -154,15 +162,17 @@ what either reading reports.
 \section{What the results have to agree on}{
 The pooled estimate of an effect is an average of the per-imputation ones, so
 the results have to be estimating the same things the same way. The results
-must agree about their \code{estimand}, their \code{se_method}, and the link their
-outcome models were fitted with. They must also agree about the presentation
+must agree about the estimator they report, augmented or not; about their
+\code{estimand}, their \code{se_method}, and the link their outcome models were fitted
+with. They must also agree about the presentation
 mode they record, unless \code{effects} is supplied; about the effects they report
 in the reading being pooled; and about the confidence level they store for
 that reading, unless \code{conf_level} is supplied. The paragraphs below give the
 detail. A set that breaks one of these requirements is refused with an error
 of class
 \code{causalgenerics_pool_mismatch}, and of a second class naming which of those
-it was: \code{causalgenerics_pool_mismatch_estimand},
+it was: \code{causalgenerics_pool_mismatch_estimator},
+\code{causalgenerics_pool_mismatch_estimand},
 \code{causalgenerics_pool_mismatch_se_method},
 \code{causalgenerics_pool_mismatch_effects} for the presentation mode,
 \code{causalgenerics_pool_mismatch_labels} for the effects reported,
@@ -171,9 +181,9 @@ it was: \code{causalgenerics_pool_mismatch_estimand},
 about travels on the condition under \code{field}, and the differing values under
 \code{values}.
 
-Those requirements are not all of one kind. The estimand, the standard error
-method, and the outcome model link describe the results rather than a reading
-of them, and so does the presentation mode when \code{effects} leaves it to be
+Those requirements are not all of one kind. The estimator, the estimand, the
+standard error method, and the outcome model link describe the results
+rather than a reading of them, and so does the presentation mode when \code{effects} leaves it to be
 read; a disagreement about any of those refuses the call. Which effects a
 result reports and what level it reported them at are properties of one
 reading of it, and those requirements bind the reading being pooled: a

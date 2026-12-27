@@ -12,6 +12,7 @@ reference:
     no masking.
   contents:
   - ipw
+  - aipw
   - ipw-modes
   - ess
   - causal-weights
@@ -22,6 +23,7 @@ reference:
     own.
   contents:
   - new_ipw
+  - new_aipw
   - new_ipw_model
   - ipw-accessors
   - pool_ipw

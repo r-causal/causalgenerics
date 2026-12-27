@@ -36,7 +36,7 @@ consistent when either of the two models is correctly specified, which is the
 sense in which it is doubly robust. Where \code{\link[=ipw]{ipw()}} fits the outcome model with
 the weights, \code{aipw()} takes it fitted without them and applies the weights to
 its residuals instead, so the two generics take different outcome models and
-a method for one does not accept the other's.
+a method for one is not written for the other's.
 
 This package defines the generic and the shared result class its methods
 return. The methods themselves live in the packages that own the relevant

@@ -16,7 +16,7 @@
 #' sense in which it is doubly robust. Where [ipw()] fits the outcome model with
 #' the weights, `aipw()` takes it fitted without them and applies the weights to
 #' its residuals instead, so the two generics take different outcome models and
-#' a method for one does not accept the other's.
+#' a method for one is not written for the other's.
 #'
 #' This package defines the generic and the shared result class its methods
 #' return. The methods themselves live in the packages that own the relevant
@@ -136,10 +136,13 @@ aipw <- function(wt_mod, outcome_mod, ...) {
 #' `print()` names the augmented estimator in its first line and heads the
 #' outcome model's call `Outcome Model (unweighted):`, since the outcome model of
 #' an augmented estimator is fitted without weights and a reader comparing the
-#' summary with one from [ipw()] needs to see that. The weighting object is
-#' reported under the same `Weight Estimator:` heading as in an `ipw` result,
-#' since the augmentation weights are built from it, and below the two calls
-#' the same marginal or conditional table is written.
+#' summary with one from [ipw()] needs to see that. A method therefore refuses
+#' an outcome model fitted with weights rather than passing it here: the printed
+#' heading would describe it wrongly, and `weights()` would report weights the
+#' estimator never used. The weighting object is reported under the same
+#' `Weight Estimator:` heading as in an `ipw` result, since the augmentation
+#' weights are built from it, and below the two calls the same marginal or
+#' conditional table is written.
 #'
 #' # Inherited methods
 #'
@@ -161,8 +164,9 @@ aipw <- function(wt_mod, outcome_mod, ...) {
 #'   an augmented estimator is `NULL`. The weights the residuals are averaged
 #'   with are built from `wt_mod` inside the method and are not the outcome
 #'   model's.
-#' * `model.frame()` returns the outcome model's frame, which has no
-#'   `(weights)` column to drop.
+#' * `model.frame()` returns the columns of the outcome model's frame, all of
+#'   them, since there is no `(weights)` column to drop. As for an `ipw`
+#'   result, the frame comes back without its `terms` attribute.
 #' * `pool_ipw()` pools a set of augmented results by Rubin's rules exactly as it
 #'   pools plain ones and returns an `ipw_pooled` result with `aipw_pooled` in
 #'   front of that class, which prints under the augmented estimator's name. A
@@ -171,9 +175,15 @@ aipw <- function(wt_mod, outcome_mod, ...) {
 #'   `causalgenerics_pool_mismatch`.
 #'
 #' @inheritParams new_ipw
+#' @param estimates A data frame of effect estimates, in the shape the
+#'   `estimates` component of [new_ipw()] describes, holding the augmented
+#'   estimates. It is checked as [new_ipw()] checks it, and anything else is
+#'   refused with an error of class `causalgenerics_invalid_argument_estimates`,
+#'   and of the general class `causalgenerics_invalid_argument`.
 #' @param wt_mod The weighting object: the fitted propensity score or weighting
 #'   model the augmentation weights were built from.
-#' @param outcome_mod The fitted outcome model, fitted without weights.
+#' @param outcome_mod The fitted outcome model, fitted without weights. A method
+#'   refuses a weighted one rather than passing it here.
 #' @param effects The presentation mode the result reports its effects in,
 #'   either `"marginal"` or `"conditional"`; a method that names no mode reports
 #'   marginal effects.

@@ -437,7 +437,7 @@ test_that("weights() reports the unweighted outcome model as unweighted", {
   expect_null(weights(aipw_result()))
 })
 
-test_that("model.frame() returns the unweighted outcome model's frame whole", {
+test_that("model.frame() returns every column of the unweighted outcome model's frame", {
   res <- aipw_result()
 
   mf <- model.frame(res)
@@ -524,4 +524,55 @@ test_that("pool_ipw() refuses to pool aipw results with plain ipw results", {
   expect_identical(cnd$values, list("aipw", "ipw"))
 
   expect_snapshot(error = TRUE, pool_ipw(fits))
+})
+
+test_that("pool_ipw() refuses a mixed set before it compares the estimands", {
+  # The estimator is the first thing the results have to agree on, so a set
+  # that mixes the two estimators and also disagrees about the estimand is
+  # refused for the estimator.
+  fits <- aipw_pool_fits()
+  plain <- aipw_pool_fits(new_ipw)[[2L]]
+  plain$estimand <- "att"
+  fits[[2L]] <- plain
+
+  expect_error(pool_ipw(fits), class = "causalgenerics_pool_mismatch_estimator")
+
+  # Without the mix, the same disagreement is refused for the estimand.
+  fits[[2L]] <- aipw_pool_fits()[[2L]]
+  fits[[2L]]$estimand <- "att"
+  expect_error(pool_ipw(fits), class = "causalgenerics_pool_mismatch_estimand")
+})
+
+test_that("pool_ipw() refuses a mixed set arriving as a mira", {
+  analyses <- aipw_pool_fits()
+  analyses[[3L]] <- aipw_pool_fits(new_ipw)[[3L]]
+  mira <- structure(list(analyses = analyses), class = "mira")
+
+  expect_error(pool_ipw(mira), class = "causalgenerics_pool_mismatch_estimator")
+})
+
+# ---- refusals from the print methods -----------------------------------------
+
+test_that("print() on an aipw result names its own method in a refusal", {
+  # A stored mode the result records no reading of is refused before any of
+  # the summary is written, and the refusal names the method the caller
+  # reached.
+  res <- aipw_result()
+  res$readings <- "marginal"
+  res$effects <- "conditional"
+
+  expect_error(print(res), class = "causalgenerics_unsupported_reading")
+  expect_snapshot(error = TRUE, print(res))
+
+  res$effects <- "everything"
+  expect_error(print(res), class = "causalgenerics_invalid_argument_effects")
+  expect_snapshot(error = TRUE, print(res))
+})
+
+test_that("print() on a pooled aipw result names its own method in a refusal", {
+  pooled <- pool_ipw(aipw_pool_fits())
+  pooled$effects <- "everything"
+
+  expect_error(print(pooled), class = "causalgenerics_invalid_argument_effects")
+  expect_snapshot(error = TRUE, print(pooled))
 })

@@ -9,8 +9,9 @@ pool_ipw(fits, ..., effects = NULL, dfcom = NULL, conf_level = NULL)
 \arguments{
 \item{fits}{The results to pool: a list of \code{ipw} objects, one per imputed
 dataset, or a \code{mira}. Augmented results from \code{\link[=aipw]{aipw()}} are \code{ipw} objects
-too, and a set of them pools to an augmented pooled result. At least two are needed, since the
-between-imputation variance is estimated from the spread across them.}
+too, and a set of them pools to an augmented pooled result. At least two
+are needed, since the between-imputation variance is estimated from the
+spread across them.}
 
 \item{...}{These dots exist so that every argument after \code{fits} is matched by
 name. Passing anything through them is an error.}
@@ -183,8 +184,9 @@ about travels on the condition under \code{field}, and the differing values unde
 
 Those requirements are not all of one kind. The estimator, the estimand, the
 standard error method, and the outcome model link describe the results
-rather than a reading of them, and so does the presentation mode when \code{effects} leaves it to be
-read; a disagreement about any of those refuses the call. Which effects a
+rather than a reading of them, and so does the presentation mode when
+\code{effects} leaves it to be read; a disagreement about any of those refuses the
+call. Which effects a
 result reports and what level it reported them at are properties of one
 reading of it, and those requirements bind the reading being pooled: a
 disagreement confined to the reading the call did not name is recorded on

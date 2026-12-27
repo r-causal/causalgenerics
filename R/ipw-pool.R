@@ -106,8 +106,9 @@
 #'
 #' Those requirements are not all of one kind. The estimator, the estimand, the
 #' standard error method, and the outcome model link describe the results
-#' rather than a reading of them, and so does the presentation mode when `effects` leaves it to be
-#' read; a disagreement about any of those refuses the call. Which effects a
+#' rather than a reading of them, and so does the presentation mode when
+#' `effects` leaves it to be read; a disagreement about any of those refuses the
+#' call. Which effects a
 #' result reports and what level it reported them at are properties of one
 #' reading of it, and those requirements bind the reading being pooled: a
 #' disagreement confined to the reading the call did not name is recorded on
@@ -169,8 +170,9 @@
 #'
 #' @param fits The results to pool: a list of `ipw` objects, one per imputed
 #'   dataset, or a `mira`. Augmented results from [aipw()] are `ipw` objects
-#'   too, and a set of them pools to an augmented pooled result. At least two are needed, since the
-#'   between-imputation variance is estimated from the spread across them.
+#'   too, and a set of them pools to an augmented pooled result. At least two
+#'   are needed, since the between-imputation variance is estimated from the
+#'   spread across them.
 #' @param ... These dots exist so that every argument after `fits` is matched by
 #'   name. Passing anything through them is an error.
 #' @param effects The reading the pooled result presents, either `"marginal"` or
@@ -722,7 +724,7 @@ new_ipw_pooled <- function(
 #'
 #' A single result is refused with its own message rather than through the
 #' element check below. An `ipw` object is itself a list, so the check would
-#' otherwise report that all seven of its fields are not results, which is true
+#' otherwise report that all eight of its fields are not results, which is true
 #' and tells the caller nothing about what they did.
 #'
 #' @param fits The argument as the caller supplied it.

@@ -117,3 +117,27 @@
       Error in `pool_ipw()`:
       ! The estimator must be the same in every result, but they report "aipw" and "ipw".
 
+# print() on an aipw result names its own method in a refusal
+
+    Code
+      print(res)
+    Condition
+      Error in `print.aipw()`:
+      ! This result supports the marginal reading only, so there is no conditional reading of it to report; the package that produced it records the readings it supports when it builds the result.
+
+---
+
+    Code
+      print(res)
+    Condition
+      Error in `print.aipw()`:
+      ! `effects` must be a single string, either "marginal" or "conditional".
+
+# print() on a pooled aipw result names its own method in a refusal
+
+    Code
+      print(pooled)
+    Condition
+      Error in `print.aipw_pooled()`:
+      ! `effects` must be a single string, either "marginal" or "conditional".
+

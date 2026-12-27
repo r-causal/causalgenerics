@@ -429,10 +429,10 @@ print.ipw <- function(x, ...) {
 
 #' Write the summary of an `ipw` result
 #'
-#' The body of `print.ipw()`, shared with `print.aipw()`. The two estimators
-#' report through the same fields and the same tables, and differ only in what
-#' the summary calls the estimator and the outcome model, so those two strings
-#' are the arguments and everything else is written once.
+#' The body of `print.ipw()`, shared with `print.aipw()`. The summaries of the
+#' two estimators use the same fields and the same tables. Only the estimator's
+#' title and the outcome model's heading differ, so the helper takes those two
+#' strings as arguments and writes everything else once.
 #'
 #' @param x An `ipw` result.
 #' @param title The first line, naming the estimator.

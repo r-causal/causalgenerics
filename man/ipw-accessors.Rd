@@ -119,10 +119,11 @@ residual degrees of freedom.
 
 \code{weights()} returns the outcome model's weights as its model frame stores
 them, so a concrete weight class such as \code{psw} comes back as itself, or
-\code{NULL} when the outcome model was fitted unweighted. The outcome model of an
-augmented result from \code{\link[=new_aipw]{new_aipw()}} is fitted unweighted, so \code{weights()} on
-one gives \code{NULL}: the weights its residuals were averaged with are built
-from the weighting object inside the method that fitted it.
+\code{NULL} when the outcome model was fitted unweighted. For a result from
+\code{\link[=new_aipw]{new_aipw()}}, \code{weights()} returns \code{NULL}, because the outcome model was
+fitted without weights. The weights its residuals were averaged with are
+built from the weighting object inside the \code{aipw()} method that produced the
+result.
 
 \code{model.frame()} returns the outcome model's model frame, which is the data
 the reported estimates were computed from. The \code{(weights)} column a weighted
@@ -139,8 +140,8 @@ those estimates rather than recompute them, so a caller who writes the
 assignment is told that no method exists.
 }
 \description{
-The accessors a fitted model answers to, defined for the class \code{\link[=new_ipw]{new_ipw()}}
-constructs and inherited by the augmented results \code{\link[=new_aipw]{new_aipw()}} constructs.
+The accessors a fitted model answers to, defined for the \code{ipw} class that
+\code{\link[=new_ipw]{new_ipw()}} creates. Augmented results from \code{\link[=new_aipw]{new_aipw()}} inherit them.
 \itemize{
 \item \code{coef()} returns the effect estimates.
 \item \code{vcov()} returns the covariance of those estimates.
@@ -188,10 +189,12 @@ as fixed although they were estimated from the same data, and for an \code{lm()}
 or \code{glm()} fit it is ordinarily model-based, so it is not the covariance of
 the two-step estimator and can be too small or too large, as
 \code{\link[=new_ipw_model]{new_ipw_model()}} describes. The outcome model of an augmented result from
-\code{\link[=new_aipw]{new_aipw()}} is fitted without weights, and its own covariance is still not
-the one to report, since it leaves out the uncertainty of the propensity
-score or weighting model the augmented estimate also depends on. There is
-therefore nothing to fall back on when no corrected block is there.
+\code{\link[=new_aipw]{new_aipw()}} is fitted without weights, so no weights are treated as fixed,
+but its own covariance is still not the block to report: for an \code{lm()} or
+\code{glm()} fit it is ordinarily model-based, while the block a method attaches
+is the outcome model's part of the sandwich for the stacked estimating
+equations. There is therefore nothing to fall back on when no corrected block
+is there.
 \code{vcov()} and \code{confint()} refuse the reading instead, and name which of the
 two ways the block can be missing they met. An outcome model that was never
 wrapped raises an error of class

@@ -105,11 +105,10 @@ few imputations the pooled degrees of freedom can be far below what a single
 analysis reports, and the interval and the p-value are referred to t on them
 rather than to the normal.
 
-Augmented results built with \code{\link[=new_aipw]{new_aipw()}} are pooled the same way, since they
-report through the same fields. The pooled result then carries the class
-\code{aipw_pooled} in front of \code{ipw_pooled}, which is what records that the
-estimates it pooled were augmented ones, and it prints under the augmented
-estimator's name.
+Results built with \code{\link[=new_aipw]{new_aipw()}} have the same fields and are pooled the same
+way. The pooled result then has class \code{c("aipw_pooled", "ipw_pooled")}, which
+records that the results it pooled were augmented, and it prints under the
+augmented estimator's name.
 
 \code{mice} is not a dependency, and nothing here is imported from it. A \code{mira} is
 recognized by its class, and \code{pool_ipw()} uses only its \code{analyses} component,
@@ -162,15 +161,14 @@ what either reading reports.
 
 \section{What the results have to agree on}{
 The pooled estimate of an effect is an average of the per-imputation ones, so
-the results have to be estimating the same things the same way. The results
-must agree about the estimator they report, augmented or not; about their
-\code{estimand}, their \code{se_method}, and the link their outcome models were fitted
-with. They must also agree about the presentation
-mode they record, unless \code{effects} is supplied; about the effects they report
-in the reading being pooled; and about the confidence level they store for
-that reading, unless \code{conf_level} is supplied. The paragraphs below give the
-detail. A set that breaks one of these requirements is refused with an error
-of class
+the results have to be estimating the same things the same way. All of them
+must report the same estimator (\code{ipw()} or \code{aipw()}), the same \code{estimand} and
+\code{se_method}, and outcome models fitted with the same link. They must also
+agree about the presentation mode they record, unless \code{effects} is supplied;
+about the effects they report in the reading being pooled; and about the
+confidence level they store for that reading, unless \code{conf_level} is
+supplied. The paragraphs below give the detail. A set that breaks one of
+these requirements is refused with an error of class
 \code{causalgenerics_pool_mismatch}, and of a second class naming which of those
 it was: \code{causalgenerics_pool_mismatch_estimator},
 \code{causalgenerics_pool_mismatch_estimand},
@@ -183,15 +181,14 @@ about travels on the condition under \code{field}, and the differing values unde
 \code{values}.
 
 Those requirements are not all of one kind. The estimator, the estimand, the
-standard error method, and the outcome model link describe the results
-rather than a reading of them, and so does the presentation mode when
-\code{effects} leaves it to be read; a disagreement about any of those refuses the
-call. Which effects a
-result reports and what level it reported them at are properties of one
-reading of it, and those requirements bind the reading being pooled: a
-disagreement confined to the reading the call did not name is recorded on
-\code{alternate} as the reason that reading could not be pooled rather than
-refused.
+standard error method, and the outcome model link describe the results rather
+than a reading of them, as does the presentation mode when \code{effects} is
+\code{NULL}, and \code{pool_ipw()} refuses a set that disagrees about any of those.
+Which effects a result reports and what level it reported them at are
+properties of one reading of it, and those requirements bind the reading
+being pooled: a disagreement confined to the reading the call did not name is
+recorded on \code{alternate} as the reason that reading could not be pooled rather
+than refused.
 
 The effects have to agree as an ordered vector rather than as a set. The
 labels are what say which row is which, so two results reporting the same

@@ -9,16 +9,16 @@ Description: Provides the S3 generics and classes shared across the
     'positively', and 'balancing'. Owning the generic definitions in one
     place lets those packages register methods without masking one another
     when several are attached at once. The generics cover inverse
-    probability weighted estimation, its augmented (doubly robust) form,
-    and their marginal and conditional readings, effective sample size,
-    and the metadata carried by causal weight vectors. The package
-    supplies the abstract causal weight class and the result classes the
-    estimates are returned in, together with the methods they carry. It
-    pools inverse probability weighted results over multiply imputed
-    datasets by Rubin's rules, following Rubin (1987)
-    <doi:10.1002/9780470316696>, with the small-sample degrees of freedom
-    of Barnard and Rubin (1999) <doi:10.1093/biomet/86.4.948>. It also
-    classifies an exposure as binary, categorical, or continuous, and
+    probability weighted estimation and its augmented (doubly robust)
+    form, including the marginal and conditional readings of both. They
+    also cover effective sample size and the metadata carried by causal
+    weight vectors. The package supplies the abstract causal weight class
+    and the result classes the estimates are returned in, together with
+    the methods they carry. It pools inverse probability weighted results
+    over multiply imputed datasets by Rubin's rules, following Rubin
+    (1987) <doi:10.1002/9780470316696>, with the small-sample degrees of
+    freedom of Barnard and Rubin (1999) <doi:10.1093/biomet/86.4.948>. It
+    also classifies an exposure as binary, categorical, or continuous, and
     declares a joint exposure that crosses two treatments. The design
     follows that of the 'generics' package, which provides commonly used
     S3 generics for the same purpose: letting packages share a single

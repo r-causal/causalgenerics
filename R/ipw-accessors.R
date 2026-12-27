@@ -1,8 +1,8 @@
 #' Model accessors for an inverse probability weighted result
 #'
 #' @description
-#' The accessors a fitted model answers to, defined for the class [new_ipw()]
-#' constructs and inherited by the augmented results [new_aipw()] constructs.
+#' The accessors a fitted model answers to, defined for the `ipw` class that
+#' [new_ipw()] creates. Augmented results from [new_aipw()] inherit them.
 #'
 #' * `coef()` returns the effect estimates.
 #' * `vcov()` returns the covariance of those estimates.
@@ -50,10 +50,12 @@
 #' or `glm()` fit it is ordinarily model-based, so it is not the covariance of
 #' the two-step estimator and can be too small or too large, as
 #' [new_ipw_model()] describes. The outcome model of an augmented result from
-#' [new_aipw()] is fitted without weights, and its own covariance is still not
-#' the one to report, since it leaves out the uncertainty of the propensity
-#' score or weighting model the augmented estimate also depends on. There is
-#' therefore nothing to fall back on when no corrected block is there.
+#' [new_aipw()] is fitted without weights, so no weights are treated as fixed,
+#' but its own covariance is still not the block to report: for an `lm()` or
+#' `glm()` fit it is ordinarily model-based, while the block a method attaches
+#' is the outcome model's part of the sandwich for the stacked estimating
+#' equations. There is therefore nothing to fall back on when no corrected block
+#' is there.
 #' `vcov()` and `confint()` refuse the reading instead, and name which of the
 #' two ways the block can be missing they met. An outcome model that was never
 #' wrapped raises an error of class
@@ -177,10 +179,11 @@
 #'
 #' `weights()` returns the outcome model's weights as its model frame stores
 #' them, so a concrete weight class such as `psw` comes back as itself, or
-#' `NULL` when the outcome model was fitted unweighted. The outcome model of an
-#' augmented result from [new_aipw()] is fitted unweighted, so `weights()` on
-#' one gives `NULL`: the weights its residuals were averaged with are built
-#' from the weighting object inside the method that fitted it.
+#' `NULL` when the outcome model was fitted unweighted. For a result from
+#' [new_aipw()], `weights()` returns `NULL`, because the outcome model was
+#' fitted without weights. The weights its residuals were averaged with are
+#' built from the weighting object inside the `aipw()` method that produced the
+#' result.
 #'
 #' `model.frame()` returns the outcome model's model frame, which is the data
 #' the reported estimates were computed from. The `(weights)` column a weighted

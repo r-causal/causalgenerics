@@ -80,16 +80,18 @@ them.
   weighted outcome model. propensity provides methods for propensity
   score models such as a `glm()` fit, and balancing provides one for its
   fitted balancing weights.
-- `aipw()` estimates causal effects by augmented (doubly robust) inverse
-  probability weighting, from a fitted weighting model and an unweighted
-  outcome model. Its methods live in the packages that own those model
-  classes, such as propensity.
+- `aipw()` estimates causal effects by augmented inverse probability
+  weighting, a doubly robust method. It takes a fitted weighting model
+  and an outcome model fitted without weights. Packages that define the
+  weighting model classes, such as propensity, provide the methods.
 - `as_marginal()` presents a result’s causal contrast estimates, and
   `as_conditional()` presents the outcome model’s coefficients, for a
   result that supports that reading.
-- `pool_ipw()` combines `ipw()` or `aipw()` results fitted to multiply
-  imputed datasets by Rubin’s rules, with the Barnard-Rubin small-sample
-  degrees of freedom, and returns an `ipw_pooled` result.
+- `pool_ipw()` combines results fitted to multiply imputed datasets by
+  Rubin’s rules, with the Barnard-Rubin small-sample degrees of freedom.
+  The results must all come from the same estimator. It returns an
+  `ipw_pooled` result for `ipw()` results, and for `aipw()` results an
+  `aipw_pooled` result, a subclass of `ipw_pooled`.
 
 The `ipw` and `ipw_pooled` classes both support `print()`, `coef()`,
 `vcov()`, `confint()`, `nobs()`, `estimand()`, and `as.data.frame()`.
@@ -122,8 +124,9 @@ supplied.
   `causal_wts_ptype2()` supplies the shared rule for combining two
   weight vectors of one class.
 - `new_ipw()` builds the `ipw` result an `ipw()` method returns, so that
-  it carries the shared reporting methods, and `new_aipw()` builds the
-  augmented result an `aipw()` method returns, which inherits them.
+  it carries the shared reporting methods. `new_aipw()` builds the
+  `aipw` result an `aipw()` method returns, which inherits those methods
+  from `ipw`.
 - `new_ipw_model()` attaches the covariance implied by the two-step
   estimation to a component model of an `ipw` result, which is what the
   conditional reading reports its standard errors from.

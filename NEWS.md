@@ -1,23 +1,23 @@
 # causalgenerics (development version)
 
 * New generic `aipw()` for augmented inverse probability weighted (doubly
-  robust) estimation. A method takes a fitted propensity score or weighting
-  object and a fitted unweighted outcome model and dispatches on the weighting
-  object, as `ipw()` does. The methods live in the packages that own those
-  model classes, such as propensity.
+  robust) estimation. Like `ipw()`, it dispatches on the weighting object, such
+  as a fitted propensity score model, and a method also takes an outcome model
+  fitted without weights. The methods live in the packages that own those model
+  classes, such as propensity.
 
-* New `new_aipw()` builds the result an `aipw()` method returns. It takes the
-  eight fields of `new_ipw()`, makes the same checks, and returns a result of
-  class `c("aipw", "ipw")`, so every `ipw` accessor, both presentation modes,
-  and `pool_ipw()` work on it unchanged. Its `print()` method names the
-  augmented estimator and heads the outcome model `Outcome Model
-  (unweighted):`. `weights()` on such a result is `NULL`, since its outcome
-  model is fitted without weights.
+* The new constructor `new_aipw()` builds the result an `aipw()` method returns.
+  It takes the same eight fields as `new_ipw()` and makes the same checks. The
+  result has class `c("aipw", "ipw")`, so every `ipw` accessor, both
+  presentation modes, and `pool_ipw()` work on it unchanged. Its `print()`
+  method names the augmented estimator and labels the outcome model `Outcome
+  Model (unweighted):`. `weights()` returns `NULL` on such a result, because its
+  outcome model is fitted without weights.
 
-* `pool_ipw()` on a set of augmented results returns a result of class
-  `c("aipw_pooled", "ipw_pooled")`, which prints as the pooled augmented
-  estimator. A set mixing augmented and plain results is refused with an error
-  of class `causalgenerics_pool_mismatch_estimator`.
+* Pooling `aipw()` results with `pool_ipw()` returns a result of class
+  `c("aipw_pooled", "ipw_pooled")`, whose printed summary names the pooled
+  augmented estimator. A set mixing `aipw()` and `ipw()` results is refused with
+  an error of class `causalgenerics_pool_mismatch_estimator`.
 
 # causalgenerics 0.2.0
 

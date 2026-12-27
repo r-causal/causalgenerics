@@ -18,11 +18,9 @@
 #' and a caller writing against a pooled result would then get the method of
 #' whichever package's namespace was loaded last rather than the contract.
 #'
-#' A pooled set of augmented results, of class `c("aipw_pooled",
-#' "ipw_pooled")`, answers to every one of these methods. Its `print()` method
-#' writes the same summary under a first line naming the augmented estimator,
-#' so that the pooled estimates are not read as those of the plain weighted
-#' one.
+#' Pooled augmented results have class `c("aipw_pooled", "ipw_pooled")` and
+#' support all of these methods. The first line of the `print()` summary names
+#' the augmented estimator.
 #'
 #' Everything they read is a field [pool_ipw()] wrote. They recompute no
 #' pooling, so a result read back out of a saved file answers exactly as one

@@ -25,14 +25,15 @@ new_aipw(
 \item{wt_mod}{The weighting object: the fitted propensity score or weighting
 model the augmentation weights were built from.}
 
-\item{outcome_mod}{The fitted outcome model, fitted without weights. A method
-refuses a weighted one rather than passing it here.}
+\item{outcome_mod}{An outcome model fitted without weights. An \code{aipw()}
+method refuses a weighted outcome model rather than passing it to
+\code{new_aipw()}.}
 
-\item{estimates}{A data frame of effect estimates, in the shape the
-\code{estimates} component of \code{\link[=new_ipw]{new_ipw()}} describes, holding the augmented
-estimates. It is checked as \code{\link[=new_ipw]{new_ipw()}} checks it, and anything else is
-refused with an error of class \code{causalgenerics_invalid_argument_estimates},
-and of the general class \code{causalgenerics_invalid_argument}.}
+\item{estimates}{A data frame of augmented effect estimates, in the shape
+documented for the \code{estimates} component of \code{\link[=new_ipw]{new_ipw()}}. Both constructors
+make the same checks, and anything else is refused with an error of class
+\code{causalgenerics_invalid_argument_estimates}, and of the general class
+\code{causalgenerics_invalid_argument}.}
 
 \item{se_method}{The standard error method that ran, such as \code{"mestimation"}
 or \code{"linearization"}.}
@@ -40,8 +41,7 @@ or \code{"linearization"}.}
 \item{fit}{The fitted variance object, or \code{NULL} when the method has none.}
 
 \item{effects}{The presentation mode the result reports its effects in,
-either \code{"marginal"} or \code{"conditional"}; a method that names no mode reports
-marginal effects.}
+either \code{"marginal"}, the default, or \code{"conditional"}.}
 
 \item{readings}{The readings the result supports, one or both of
 \code{"marginal"} and \code{"conditional"}. The default is both, which is what every
@@ -66,22 +66,21 @@ method, not for end users. It takes the eight fields \code{\link[=new_ipw]{new_i
 the same checks, and returns a result of class \code{c("aipw", "ipw")}.
 }
 \details{
-An augmented result reports through the same fields as an \code{\link[=ipw]{ipw()}} result, in
-the same order, so that code reading either one by name or by position reads
-both. The \code{aipw} class in front of \code{ipw} is what tells the two estimators
-apart, and the only methods registered against it are \code{print()} methods:
-everything else is the \code{ipw} method, which reads fields the two share.
+An augmented result has the same fields, in the same order, as an \code{\link[=ipw]{ipw()}}
+result, so code reading either one by name or by position reads both. The
+\code{aipw} subclass identifies the augmented estimator. It defines its own
+\code{print()} method and inherits every other method from \code{ipw}, since those read
+only the fields the two share.
 
-\code{print()} names the augmented estimator in its first line and heads the
-outcome model's call \verb{Outcome Model (unweighted):}, since the outcome model of
-an augmented estimator is fitted without weights and a reader comparing the
-summary with one from \code{\link[=ipw]{ipw()}} needs to see that. A method therefore refuses
-an outcome model fitted with weights rather than passing it here: the printed
-heading would describe it wrongly, and \code{weights()} would report weights the
-estimator never used. The weighting object is reported under the same
-\verb{Weight Estimator:} heading as in an \code{ipw} result, since the augmentation
-weights are built from it, and below the two calls the same marginal or
-conditional table is written.
+The first line of the \code{print()} summary names the augmented estimator, and
+the heading \verb{Outcome Model (unweighted):} distinguishes the outcome model
+from the weighted one an \code{\link[=ipw]{ipw()}} result reports. An \code{aipw()} method therefore
+refuses an outcome model fitted with weights rather than passing it to
+\code{new_aipw()}: the heading would describe it wrongly, and \code{weights()} would
+report weights the estimator never used. The weighting object is reported
+under the same \verb{Weight Estimator:} heading as in an \code{ipw} result, since the
+augmentation weights are built from it. As in an \code{ipw} summary, the marginal
+or conditional table follows the two model calls.
 }
 \section{Inherited methods}{
 \code{\link[=ipw-accessors]{coef()}}, \code{\link[=ipw-accessors]{vcov()}},
@@ -91,25 +90,24 @@ conditional table is written.
 \code{\link[=ipw-accessors]{model.frame()}}, and \code{\link[=pool_ipw]{pool_ipw()}} are the methods for \code{ipw},
 and each answers an augmented result as follows.
 \itemize{
-\item The marginal reading reports the augmented effect estimates the method
-stored, and the conditional reading reports the coefficients of the
-unweighted outcome model with the corrected covariance a method attaches
-with \code{\link[=new_ipw_model]{new_ipw_model()}}. That covariance is the outcome block of the joint
-estimation of both models, as it is for an \code{ipw} result.
+\item The marginal reading reports the stored augmented effect estimates. The
+conditional reading reports the coefficients of the unweighted outcome
+model, with the corrected covariance a method attaches with
+\code{\link[=new_ipw_model]{new_ipw_model()}}. As for an \code{ipw} result, that covariance is the outcome
+model's block of the covariance of the joint estimation of both models.
 \item \code{nobs()} counts the observations the outcome model was fitted on, and
 \code{df.residual()} reads the fitted variance object, as for any result.
-\item \code{weights()} reports the weights the outcome model was fitted with, which for
-an augmented estimator is \code{NULL}. The weights the residuals are averaged
-with are built from \code{wt_mod} inside the method and are not the outcome
-model's.
-\item \code{model.frame()} returns the columns of the outcome model's frame, all of
-them, since there is no \code{(weights)} column to drop. As for an \code{ipw}
-result, the frame comes back without its \code{terms} attribute.
-\item \code{pool_ipw()} pools a set of augmented results by Rubin's rules exactly as it
-pools plain ones and returns an \code{ipw_pooled} result with \code{aipw_pooled} in
-front of that class, which prints under the augmented estimator's name. A
-set mixing augmented and plain results is refused with an error of class
-\code{causalgenerics_pool_mismatch_estimator}, and of the general class
+\item \code{weights()} returns \code{NULL}, because the outcome model was fitted without
+weights. The weights the residuals are averaged with are built from
+\code{wt_mod} inside the \code{aipw()} method and are not the outcome model's.
+\item \code{model.frame()} returns all the columns of the outcome model's frame, since
+there is no \code{(weights)} column to drop. As for an \code{ipw} result, the
+returned frame has no \code{terms} attribute.
+\item \code{pool_ipw()} pools a set of \code{aipw()} results by Rubin's rules exactly as it
+pools a set of \code{ipw()} results. The pooled result has class
+\code{c("aipw_pooled", "ipw_pooled")} and prints under the augmented estimator's
+name. A set mixing \code{aipw()} and \code{ipw()} results is refused with an error of
+class \code{causalgenerics_pool_mismatch_estimator}, and of the general class
 \code{causalgenerics_pool_mismatch}.
 }
 }

@@ -3,29 +3,28 @@
 #' @description
 #' `aipw()` is the generic for bring-your-own-model augmented inverse
 #' probability weighted (doubly robust) estimation of causal effects. A method
-#' takes a fitted propensity score or weighting object together with a fitted
-#' *unweighted* outcome model and returns augmented estimates of the causal
-#' effects, with standard errors that account for both models having been
+#' takes a weighting object, such as a fitted propensity score model, and an
+#' outcome model fitted *without* weights. It returns augmented estimates of the
+#' causal effects, with standard errors that account for both models having been
 #' estimated.
 #'
 #' @details
-#' The augmented estimator adds to the outcome model's predictions under each
-#' exposure level a weighted mean of that model's residuals, with the weights
-#' built from the propensity score or weighting object. The estimate is
-#' consistent when either of the two models is correctly specified, which is the
-#' sense in which it is doubly robust. Where [ipw()] fits the outcome model with
-#' the weights, `aipw()` takes it fitted without them and applies the weights to
-#' its residuals instead, so the two generics take different outcome models and
-#' a method for one is not written for the other's.
+#' For each exposure level, the augmented estimator adds a weighted mean of the
+#' outcome model's residuals to the mean of the model's predictions under that
+#' level. The weights come from the propensity score or weighting object. The
+#' estimator is doubly robust because it is consistent when either model is
+#' correctly specified. [ipw()] takes an outcome model fitted with the weights.
+#' `aipw()` takes one fitted without them and applies the weights to its
+#' residuals instead, so the two generics take different outcome models.
 #'
 #' This package defines the generic and the shared result class its methods
 #' return. The methods themselves live in the packages that own the relevant
 #' model classes, such as `propensity` for propensity score models and,
-#' potentially, `balancing` for balancing weight fits. Dispatch is on `wt_mod`,
-#' the weighting object, as it is for [ipw()], so a package that supplies a
-#' method for one generic writes the method for the other against the same
-#' class. Each method documents the outcome model classes, estimands, and
-#' further arguments it accepts.
+#' potentially, `balancing` for balancing weight fits. Like [ipw()], `aipw()`
+#' dispatches on the weighting object, `wt_mod`, so a package that implements
+#' both generics registers their methods for the same weighting class. Each
+#' method documents the outcome model classes, estimands, and further arguments
+#' it accepts.
 #'
 #' A method builds its return value with [new_aipw()], which gives it the
 #' fields of an [ipw()] result and every method registered against that class.
@@ -33,12 +32,12 @@
 #' @param wt_mod The weighting object the augmentation weights are built from,
 #'   for example a fitted propensity score model. `aipw()` dispatches on this
 #'   argument.
-#' @param outcome_mod A fitted outcome model, fitted without weights.
+#' @param outcome_mod An outcome model fitted without weights.
 #' @param ... Arguments passed to methods.
 #'
 #' @return An object of class `c("aipw", "ipw")`, holding the augmented effect
 #'   estimates and their standard errors alongside the models they came from.
-#'   See [new_aipw()] for the components and the methods the result answers to.
+#'   See [new_aipw()] for the result's components and supported methods.
 #'
 #' @seealso [new_aipw()], the constructor every method returns through, [ipw()]
 #'   for the weighted-regression estimator, and the `propensity` package for
@@ -65,12 +64,13 @@
 #' )
 #'
 #' # A method for that class, computing the augmented estimate of the risk
-#' # difference. Each observation's pseudo-outcome under an exposure level is
+#' # difference. For each observation and exposure level, the pseudo-outcome is
 #' # the outcome model's prediction plus its inverse probability weighted
-#' # residual, and the estimate is the mean difference of the two. The standard
-#' # error is the plug-in one, from the spread of those differences; a real
-#' # method uses a variance estimator that also accounts for both models having
-#' # been estimated.
+#' # residual. The estimate is the mean of the differences between the two
+#' # pseudo-outcomes, exposed minus unexposed. The standard error here is a
+#' # plug-in one, computed from the spread of those differences; a real method
+#' # uses a variance estimator that also accounts for both models having been
+#' # estimated.
 #' aipw.cg_toy_ps <- function(wt_mod, outcome_mod, ...) {
 #'   mf <- model.frame(outcome_mod)
 #'   ps <- wt_mod$ps
@@ -107,8 +107,9 @@
 #'   )
 #' }
 #'
-#' # The outcome model is fitted without weights. It adjusts for `x`, separately
-#' # in each exposure group, as augmented estimators ordinarily recommend.
+#' # The outcome model is fitted without weights and adjusts for `x` separately
+#' # in each exposure group, as is generally recommended for augmented
+#' # estimation.
 #' outcome_mod <- lm(y ~ z * x, data = dat)
 #'
 #' # Dispatch on the weighting object finds the method, and the augmented
@@ -127,22 +128,21 @@ aipw <- function(wt_mod, outcome_mod, ...) {
 #' the same checks, and returns a result of class `c("aipw", "ipw")`.
 #'
 #' @details
-#' An augmented result reports through the same fields as an [ipw()] result, in
-#' the same order, so that code reading either one by name or by position reads
-#' both. The `aipw` class in front of `ipw` is what tells the two estimators
-#' apart, and the only methods registered against it are `print()` methods:
-#' everything else is the `ipw` method, which reads fields the two share.
+#' An augmented result has the same fields, in the same order, as an [ipw()]
+#' result, so code reading either one by name or by position reads both. The
+#' `aipw` subclass identifies the augmented estimator. It defines its own
+#' `print()` method and inherits every other method from `ipw`, since those read
+#' only the fields the two share.
 #'
-#' `print()` names the augmented estimator in its first line and heads the
-#' outcome model's call `Outcome Model (unweighted):`, since the outcome model of
-#' an augmented estimator is fitted without weights and a reader comparing the
-#' summary with one from [ipw()] needs to see that. A method therefore refuses
-#' an outcome model fitted with weights rather than passing it here: the printed
-#' heading would describe it wrongly, and `weights()` would report weights the
-#' estimator never used. The weighting object is reported under the same
-#' `Weight Estimator:` heading as in an `ipw` result, since the augmentation
-#' weights are built from it, and below the two calls the same marginal or
-#' conditional table is written.
+#' The first line of the `print()` summary names the augmented estimator, and
+#' the heading `Outcome Model (unweighted):` distinguishes the outcome model
+#' from the weighted one an [ipw()] result reports. An `aipw()` method therefore
+#' refuses an outcome model fitted with weights rather than passing it to
+#' `new_aipw()`: the heading would describe it wrongly, and `weights()` would
+#' report weights the estimator never used. The weighting object is reported
+#' under the same `Weight Estimator:` heading as in an `ipw` result, since the
+#' augmentation weights are built from it. As in an `ipw` summary, the marginal
+#' or conditional table follows the two model calls.
 #'
 #' # Inherited methods
 #'
@@ -153,40 +153,39 @@ aipw <- function(wt_mod, outcome_mod, ...) {
 #' [`model.frame()`][ipw-accessors], and [pool_ipw()] are the methods for `ipw`,
 #' and each answers an augmented result as follows.
 #'
-#' * The marginal reading reports the augmented effect estimates the method
-#'   stored, and the conditional reading reports the coefficients of the
-#'   unweighted outcome model with the corrected covariance a method attaches
-#'   with [new_ipw_model()]. That covariance is the outcome block of the joint
-#'   estimation of both models, as it is for an `ipw` result.
+#' * The marginal reading reports the stored augmented effect estimates. The
+#'   conditional reading reports the coefficients of the unweighted outcome
+#'   model, with the corrected covariance a method attaches with
+#'   [new_ipw_model()]. As for an `ipw` result, that covariance is the outcome
+#'   model's block of the covariance of the joint estimation of both models.
 #' * `nobs()` counts the observations the outcome model was fitted on, and
 #'   `df.residual()` reads the fitted variance object, as for any result.
-#' * `weights()` reports the weights the outcome model was fitted with, which for
-#'   an augmented estimator is `NULL`. The weights the residuals are averaged
-#'   with are built from `wt_mod` inside the method and are not the outcome
-#'   model's.
-#' * `model.frame()` returns the columns of the outcome model's frame, all of
-#'   them, since there is no `(weights)` column to drop. As for an `ipw`
-#'   result, the frame comes back without its `terms` attribute.
-#' * `pool_ipw()` pools a set of augmented results by Rubin's rules exactly as it
-#'   pools plain ones and returns an `ipw_pooled` result with `aipw_pooled` in
-#'   front of that class, which prints under the augmented estimator's name. A
-#'   set mixing augmented and plain results is refused with an error of class
-#'   `causalgenerics_pool_mismatch_estimator`, and of the general class
+#' * `weights()` returns `NULL`, because the outcome model was fitted without
+#'   weights. The weights the residuals are averaged with are built from
+#'   `wt_mod` inside the `aipw()` method and are not the outcome model's.
+#' * `model.frame()` returns all the columns of the outcome model's frame, since
+#'   there is no `(weights)` column to drop. As for an `ipw` result, the
+#'   returned frame has no `terms` attribute.
+#' * `pool_ipw()` pools a set of `aipw()` results by Rubin's rules exactly as it
+#'   pools a set of `ipw()` results. The pooled result has class
+#'   `c("aipw_pooled", "ipw_pooled")` and prints under the augmented estimator's
+#'   name. A set mixing `aipw()` and `ipw()` results is refused with an error of
+#'   class `causalgenerics_pool_mismatch_estimator`, and of the general class
 #'   `causalgenerics_pool_mismatch`.
 #'
 #' @inheritParams new_ipw
-#' @param estimates A data frame of effect estimates, in the shape the
-#'   `estimates` component of [new_ipw()] describes, holding the augmented
-#'   estimates. It is checked as [new_ipw()] checks it, and anything else is
-#'   refused with an error of class `causalgenerics_invalid_argument_estimates`,
-#'   and of the general class `causalgenerics_invalid_argument`.
+#' @param estimates A data frame of augmented effect estimates, in the shape
+#'   documented for the `estimates` component of [new_ipw()]. Both constructors
+#'   make the same checks, and anything else is refused with an error of class
+#'   `causalgenerics_invalid_argument_estimates`, and of the general class
+#'   `causalgenerics_invalid_argument`.
 #' @param wt_mod The weighting object: the fitted propensity score or weighting
 #'   model the augmentation weights were built from.
-#' @param outcome_mod The fitted outcome model, fitted without weights. A method
-#'   refuses a weighted one rather than passing it here.
+#' @param outcome_mod An outcome model fitted without weights. An `aipw()`
+#'   method refuses a weighted outcome model rather than passing it to
+#'   `new_aipw()`.
 #' @param effects The presentation mode the result reports its effects in,
-#'   either `"marginal"` or `"conditional"`; a method that names no mode reports
-#'   marginal effects.
+#'   either `"marginal"`, the default, or `"conditional"`.
 #' @param x An `aipw` object.
 #' @param ... Further arguments, which `print()` ignores.
 #'

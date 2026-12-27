@@ -11,41 +11,40 @@ aipw(wt_mod, outcome_mod, ...)
 for example a fitted propensity score model. \code{aipw()} dispatches on this
 argument.}
 
-\item{outcome_mod}{A fitted outcome model, fitted without weights.}
+\item{outcome_mod}{An outcome model fitted without weights.}
 
 \item{...}{Arguments passed to methods.}
 }
 \value{
 An object of class \code{c("aipw", "ipw")}, holding the augmented effect
 estimates and their standard errors alongside the models they came from.
-See \code{\link[=new_aipw]{new_aipw()}} for the components and the methods the result answers to.
+See \code{\link[=new_aipw]{new_aipw()}} for the result's components and supported methods.
 }
 \description{
 \code{aipw()} is the generic for bring-your-own-model augmented inverse
 probability weighted (doubly robust) estimation of causal effects. A method
-takes a fitted propensity score or weighting object together with a fitted
-\emph{unweighted} outcome model and returns augmented estimates of the causal
-effects, with standard errors that account for both models having been
+takes a weighting object, such as a fitted propensity score model, and an
+outcome model fitted \emph{without} weights. It returns augmented estimates of the
+causal effects, with standard errors that account for both models having been
 estimated.
 }
 \details{
-The augmented estimator adds to the outcome model's predictions under each
-exposure level a weighted mean of that model's residuals, with the weights
-built from the propensity score or weighting object. The estimate is
-consistent when either of the two models is correctly specified, which is the
-sense in which it is doubly robust. Where \code{\link[=ipw]{ipw()}} fits the outcome model with
-the weights, \code{aipw()} takes it fitted without them and applies the weights to
-its residuals instead, so the two generics take different outcome models and
-a method for one is not written for the other's.
+For each exposure level, the augmented estimator adds a weighted mean of the
+outcome model's residuals to the mean of the model's predictions under that
+level. The weights come from the propensity score or weighting object. The
+estimator is doubly robust because it is consistent when either model is
+correctly specified. \code{\link[=ipw]{ipw()}} takes an outcome model fitted with the weights.
+\code{aipw()} takes one fitted without them and applies the weights to its
+residuals instead, so the two generics take different outcome models.
 
 This package defines the generic and the shared result class its methods
 return. The methods themselves live in the packages that own the relevant
 model classes, such as \code{propensity} for propensity score models and,
-potentially, \code{balancing} for balancing weight fits. Dispatch is on \code{wt_mod},
-the weighting object, as it is for \code{\link[=ipw]{ipw()}}, so a package that supplies a
-method for one generic writes the method for the other against the same
-class. Each method documents the outcome model classes, estimands, and
-further arguments it accepts.
+potentially, \code{balancing} for balancing weight fits. Like \code{\link[=ipw]{ipw()}}, \code{aipw()}
+dispatches on the weighting object, \code{wt_mod}, so a package that implements
+both generics registers their methods for the same weighting class. Each
+method documents the outcome model classes, estimands, and further arguments
+it accepts.
 
 A method builds its return value with \code{\link[=new_aipw]{new_aipw()}}, which gives it the
 fields of an \code{\link[=ipw]{ipw()}} result and every method registered against that class.
@@ -69,12 +68,13 @@ wt_mod <- structure(
 )
 
 # A method for that class, computing the augmented estimate of the risk
-# difference. Each observation's pseudo-outcome under an exposure level is
+# difference. For each observation and exposure level, the pseudo-outcome is
 # the outcome model's prediction plus its inverse probability weighted
-# residual, and the estimate is the mean difference of the two. The standard
-# error is the plug-in one, from the spread of those differences; a real
-# method uses a variance estimator that also accounts for both models having
-# been estimated.
+# residual. The estimate is the mean of the differences between the two
+# pseudo-outcomes, exposed minus unexposed. The standard error here is a
+# plug-in one, computed from the spread of those differences; a real method
+# uses a variance estimator that also accounts for both models having been
+# estimated.
 aipw.cg_toy_ps <- function(wt_mod, outcome_mod, ...) {
   mf <- model.frame(outcome_mod)
   ps <- wt_mod$ps
@@ -111,8 +111,9 @@ aipw.cg_toy_ps <- function(wt_mod, outcome_mod, ...) {
   )
 }
 
-# The outcome model is fitted without weights. It adjusts for `x`, separately
-# in each exposure group, as augmented estimators ordinarily recommend.
+# The outcome model is fitted without weights and adjusts for `x` separately
+# in each exposure group, as is generally recommended for augmented
+# estimation.
 outcome_mod <- lm(y ~ z * x, data = dat)
 
 # Dispatch on the weighting object finds the method, and the augmented

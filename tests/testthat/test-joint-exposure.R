@@ -822,6 +822,41 @@ test_that("combining a joint with character warns and degrades to character", {
   )
 })
 
+test_that("the foreign type warning names the type once in each place", {
+  # The sentence names the other vector twice, once as what was combined and
+  # once as what declares no crossing, so a regression in either place would
+  # leave the other reading correctly. A bare factor is called a plain factor,
+  # since "a factor vector" would read as though it were one of this class's own
+  # vectors; any other type is called a vector of that type.
+  x <- joint_smoking()
+
+  factor_cnd <- tryCatch(
+    vctrs::vec_c(x, joint_smoking_baseline()),
+    warning = identity
+  )
+  expect_identical(
+    conditionMessage(factor_cnd),
+    paste0(
+      "Combining a joint exposure with a plain factor drops its crossing, ",
+      "because the plain factor declares none; the result keeps the cell ",
+      "labels but not the two treatments they cross."
+    )
+  )
+
+  character_cnd <- tryCatch(
+    vctrs::vec_c(x, "qsmk = 1, exercise = no"),
+    warning = identity
+  )
+  expect_identical(
+    conditionMessage(character_cnd),
+    paste0(
+      "Combining a joint exposure with a character vector drops its ",
+      "crossing, because the character vector declares none; the result keeps ",
+      "the cell labels but not the two treatments they cross."
+    )
+  )
+})
+
 test_that("casting a factor or a character vector into the class is refused", {
   # A crossing cannot be recovered from labels. Anything that reproduced one by
   # parsing the level strings would accept a factor whose labels merely look

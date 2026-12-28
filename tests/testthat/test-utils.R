@@ -104,6 +104,49 @@ test_that("stop_no_vcov() builds the documented condition", {
   )
 })
 
+test_that("stop_no_vcov() words a class with no wording of its own", {
+  # No caller raises this today, since each class the package refuses has its
+  # own sentence. The fallback keeps a class added later from being refused with
+  # an unrelated message, and the condition classes are still keyed on it.
+  refuse_vcov <- function(result) stop_no_vcov(result)
+
+  cnd <- tryCatch(refuse_vcov("cg_probe"), error = identity)
+
+  expect_identical(
+    class(cnd),
+    c(
+      "causalgenerics_no_vcov_cg_probe",
+      "causalgenerics_no_vcov",
+      "error",
+      "condition"
+    )
+  )
+  expect_identical(cnd$result, "cg_probe")
+  expect_identical(
+    conditionMessage(cnd),
+    "This `cg_probe` object has no covariance to report."
+  )
+})
+
+test_that("format_series() joins three or more items with the serial comma", {
+  # The conjunction is what makes the last item the last one, and the comma
+  # before it is the serial comma. Both conjunctions are pinned, since the
+  # three-item path with "or" has no caller to exercise it.
+  expect_identical(format_series(c("a", "b", "c")), "a, b, and c")
+  expect_identical(
+    format_series(c("a", "b", "c"), conjunction = "or"),
+    "a, b, or c"
+  )
+  expect_identical(
+    format_series(c("a", "b", "c", "d"), conjunction = "or"),
+    "a, b, c, or d"
+  )
+  # Two items take no comma, and one or none takes no conjunction.
+  expect_identical(format_series(c("a", "b"), conjunction = "or"), "a or b")
+  expect_identical(format_series("a"), "a")
+  expect_identical(format_series(character()), "")
+})
+
 test_that("stop_no_conditional_vcov() builds the documented condition", {
   # A named wrapper rather than a bare call, for the reason the test above uses
   # one: `sys.call(-1)` records the caller's call, and this is the caller.

@@ -24,46 +24,44 @@
 #' Detect the type of an exposure
 #'
 #' @description
-#' `detect_exposure_type()` reads an exposure vector and reports whether the
-#' analysis it feeds should treat it as binary, categorical, or continuous. It
-#' is the reading the r-causal packages take when a caller declares no type, so
-#' the classification lives in one place and every package that needs it gives
-#' the same answer for the same column.
+#' `detect_exposure_type()` looks at an exposure vector and reports whether the
+#' analysis it feeds should treat it as binary, categorical, or continuous. The
+#' r-causal packages call it when a caller declares no type, so the
+#' classification is defined in one place and every package gives the same
+#' answer for the same column.
 #'
 #' @details
-#' The reading is taken in this order. A vector with exactly two observed values
-#' is binary, whatever its type. A factor or character vector taking more than
-#' two observed values is categorical, and one taking fewer is binary, so a
-#' single-level factor is read as a degenerate binary exposure rather than as a
-#' categorical one. Any other vector is categorical when `is_categorical()`
+#' The rules are applied in this order. A vector with exactly two observed
+#' values is binary, whatever its type. A factor or character vector taking more
+#' than two observed values is categorical, and one taking fewer is binary, so a
+#' single-level factor is treated as a degenerate binary exposure rather than as
+#' a categorical one. Any other vector is categorical when `is_categorical()`
 #' finds few enough distinct values in it, and continuous otherwise.
 #'
 #' A missing value is not a level. Every count is taken over the observed
-#' values, so an exposure recorded with missing values is read as the exposure
-#' it is: two observed values are binary however many observations are missing,
-#' and a categorical exposure reports the categories it has rather than one
-#' more.
+#' values, so missing values do not change the type: two observed values are
+#' binary however many observations are missing, and a categorical exposure has
+#' as many categories as it has observed values, not one more.
 #'
-#' Detection classifies what it is handed and refuses nothing. An exposure with
-#' one observed value, and one with none, each leave the branches above with a
-#' type rather than an error, because what a degenerate exposure means depends
-#' on what the calling function is about to fit with it. That refusal belongs to
-#' the calling function. [check_forced_type()] is the structural check for a
-#' type the caller declared.
+#' Detection does not signal errors. An exposure with one observed value, or
+#' with none, still gets a type, because what a degenerate exposure means
+#' depends on what the calling function will fit with it. Refusing one is up to
+#' the calling function. [check_forced_type()] checks a type the caller
+#' declared.
 #'
 #' @param .exposure The exposure vector to classify.
-#' @param arg The name the announcement gives the exposure argument. A function
-#'   whose exposure argument is named something else passes its own name, so the
-#'   announcement never points at an argument the caller does not have.
-#' @param announce Should the detected type be announced? The announcement
-#'   reports which branch the analysis took, so a caller passes `FALSE` where
-#'   that is not worth reporting, such as one detecting several exposures at
-#'   once. It is suppressed for every call, whatever this argument says, when
+#' @param arg The name of the exposure argument, used in the announcement. A
+#'   function whose exposure argument has a different name passes that name, so
+#'   the message names an argument the caller actually has.
+#' @param announce Should the detected type be announced? The announcement says
+#'   which type was chosen, so a caller passes `FALSE` where that is not worth
+#'   reporting, such as when detecting several exposures at once. It is
+#'   suppressed for every call, whatever this argument says, when
 #'   `options(causalgenerics.quiet = TRUE)`.
-#' @param call The environment a refusal reports as its calling context.
-#'   Detection raises none of its own; the argument is here so that a caller
-#'   threading its own call through the resolver passes it the same way to every
-#'   part of it.
+#' @param call The environment an error reports as its calling context.
+#'   Detection raises no errors of its own; the argument exists so that a caller
+#'   can pass its call the same way to `detect_exposure_type()`,
+#'   `match_exposure_type()`, and `check_forced_type()`.
 #'
 #' @return A single string: `"binary"`, `"categorical"`, or `"continuous"`.
 #'
@@ -83,10 +81,10 @@
 #' # A numeric exposure taking many distinct values is continuous.
 #' detect_exposure_type(seq_len(300) / 300)
 #'
-#' # A function whose exposure argument is named otherwise says so.
+#' # Pass `arg` when the exposure argument has a different name.
 #' detect_exposure_type(c(0, 1), arg = ".exposures")
 #'
-#' # `announce = FALSE` returns the reading without reporting it.
+#' # With `announce = FALSE`, the type is returned without an announcement.
 #' detect_exposure_type(c(0, 1), announce = FALSE)
 detect_exposure_type <- function(
   .exposure,
@@ -121,65 +119,65 @@ detect_exposure_type <- function(
 #' `match_exposure_type()` turns the `exposure_type` argument a function
 #' exposes into the type it will actually work on. A caller either declares one
 #' of the three types or asks for `"auto"`, and a function declares through
-#' `valid_types` which of them it can answer.
+#' `valid_types` which of them it supports.
 #'
 #' @details
-#' Resolution has two tiers, and which one a request falls into is what the
-#' refusal says. A type this package knows but the calling function does not
-#' support is refused as unsupported, with an error of class
+#' An invalid type gets one of two errors, depending on the problem. A type this
+#' package knows but the calling function does not support is refused as
+#' unsupported, with an error of class
 #' `causalgenerics_unsupported_exposure_type` and of the general class
 #' `causalgenerics_error`, and the message names the types the function does
-#' support. A string that is no exposure type at all is
-#' refused as an unrecognized value instead, by [rlang::arg_match()], which
-#' names the choices and suggests the nearest one. Both refusals report the
-#' environment given in `call`, so a consumer package names its own function
-#' rather than this one.
+#' support. A string that is not an exposure type at all is refused as an
+#' unrecognized value instead, by [rlang::arg_match()], which names the choices
+#' and suggests the nearest one. Both errors report the environment given in
+#' `call`, so a consumer package names its own function rather than this one.
 #'
-#' A detected type outside `valid_types` reaches the same unsupported refusal as
-#' a declared one. Naming a type and letting it be detected therefore give the
-#' same answer, and a caller cannot get further into a function by leaving the
-#' type off.
+#' A detected type that is not in `valid_types` gets the same error as a
+#' declared one, so naming a type and leaving it to detection give the same
+#' answer, and a caller cannot get further into a function by leaving the type
+#' off.
 #'
-#' A declared type that the function supports is returned as it stands. The data
-#' is not consulted on that path and nothing is announced: the declaration is
-#' how the caller models the exposure, and a heuristic over unique values does
-#' not overrule it. A function that also wants a declaration the data cannot
-#' carry refused calls [check_forced_type()], which is a separate decision.
+#' A declared type that the function supports is returned as it is. The data are
+#' not consulted and nothing is announced: the declaration is how the caller
+#' models the exposure, and a heuristic over unique values does not overrule it.
+#' A function that also wants to refuse a declaration the data cannot support
+#' calls [check_forced_type()] separately.
 #'
-#' A function that narrows `valid_types` narrows the default of its own
+#' A function that narrows `valid_types` should narrow the default of its
 #' `exposure_type` argument to match. The two are matched against each other, so
-#' a function offering all four choices while supporting three of them reports
-#' the mismatch on the first call that leaves the argument at its default.
+#' a function that offers all four choices but supports three gets an error the
+#' first time a caller leaves the argument at its default.
 #'
 #' @inheritParams detect_exposure_type
 #' @param exposure_type The type the caller declared, or `"auto"` to detect it
 #'   from `.exposure`. A calling function passes its own argument through.
-#' @param valid_types The types the calling function can answer, including
-#'   `"auto"` where it offers detection. The unsupported refusal names this set
-#'   without `"auto"`, which is a request for detection rather than a type an
-#'   exposure can have.
-#' @param call The environment both refusals report as their calling context.
+#' @param valid_types The types the calling function supports, including
+#'   `"auto"` where it offers detection. The unsupported-type error names this
+#'   set without `"auto"`, which is a request for detection rather than a type
+#'   an exposure can have.
+#' @param call The environment both errors report as their calling context.
 #'
 #' @return A single string: `"binary"`, `"categorical"`, or `"continuous"`.
 #'
-#' @seealso [detect_exposure_type()], which supplies the reading under
-#'   `"auto"`, and [check_forced_type()], which refuses a declaration the data
-#'   cannot carry.
+#' @seealso [detect_exposure_type()], which supplies the type under `"auto"`,
+#'   and [check_forced_type()], which refuses a declaration the data cannot
+#'   support.
 #'
 #' @export
 #'
 #' @examples
 #' dose <- rep_len(1:15, 300)
 #'
-#' # `"auto"` reads the exposure and announces what it read: 15 distinct values
-#' # among 300 observations is categorical.
+#' # With `"auto"`, the type is detected from the data and announced: 15
+#' # distinct values among 300 observations is categorical.
 #' match_exposure_type("auto", dose)
 #'
-#' # A declared type is returned as it stands, without consulting the data, so
+#' # A declared type is returned as it is, without consulting the data, so
 #' # the same dose declared continuous is continuous.
 #' match_exposure_type("continuous", dose)
 #'
-#' # A function that works on two of the types says so.
+#' # A function that supports only two of the types lists them in
+#' # `valid_types`, and a declared type outside them is an error.
 #' try(match_exposure_type(
 #'   "continuous",
 #'   c(0, 1),
@@ -229,11 +227,11 @@ match_exposure_type <- function(
   exposure_type
 }
 
-#' Refuse an exposure type the data cannot carry
+#' Refuse an exposure type the data cannot support
 #'
 #' @description
 #' `check_forced_type()` is the structural check on a declared exposure type. A
-#' declaration wins over the detection heuristics wherever the data can carry
+#' declaration wins over the detection heuristics wherever the data can support
 #' it, so this refuses only the declarations that no data of this shape could
 #' support.
 #'
@@ -243,25 +241,26 @@ match_exposure_type <- function(
 #' the set of levels it takes, so a categorical declaration is always possible
 #' and always passes.
 #'
-#' Everything else stands. A numeric dose with 15 distinct values among 300
-#' observed ones is categorical to detection, since the ratio is below 0.2, and
-#' declared continuous it passes and is fitted as a dose. A numeric exposure
-#' taking two values declared continuous is likewise the caller's decision. A
-#' check that refused those would put the unique-value heuristic in charge of a
-#' reading the caller had already made.
+#' Every other declaration passes. Detection would call a numeric dose with 15
+#' distinct values among 300 observations categorical, since the ratio is below
+#' 0.2, but declared continuous it passes the check, and the calling function
+#' can fit it as a dose. A numeric exposure taking two values declared
+#' continuous is likewise the caller's decision. A check that refused those
+#' would put the unique-value heuristic in charge of a decision the caller had
+#' already made.
 #'
-#' The refusal quotes what detection would have read, since dropping the
-#' declaration is the route out of it. That reading is computed and not
-#' announced: the caller declared a type, so an alert naming a different one
-#' would read as the answer rather than as the alternative.
+#' The error says what detection would have chosen, since dropping the
+#' declaration is one way to fix the call. That type is computed without the
+#' usual announcement: the caller declared a type, so an alert naming a
+#' different one would look like the answer rather than the alternative.
 #'
-#' The refusal names `exposure_type` as the argument the declaration came from,
-#' which is what the ecosystem calls it.
+#' The error names `exposure_type` as the argument the declaration came from,
+#' which is what the r-causal packages call it.
 #'
 #' A contradicted declaration is refused with an error of class
 #' `causalgenerics_forced_exposure_type`, and of the general class
 #' `causalgenerics_error`, which the unsupported-type refusal of
-#' [match_exposure_type()] carries as well. A `forced` value that is not one of
+#' [match_exposure_type()] has as well. A `forced` value that is not one of
 #' the three types is refused before the data are read, by
 #' [rlang::arg_match0()], whose error carries none of this package's classes.
 #'
@@ -270,24 +269,24 @@ match_exposure_type <- function(
 #'   `"continuous"`. `"auto"` is a request for detection rather than a
 #'   declaration, and is refused here along with anything else that is not one
 #'   of the three.
-#' @param arg The name the refusal gives the exposure argument.
-#' @param call The environment the refusal reports as its calling context.
+#' @param arg The name of the exposure argument, used in the error.
+#' @param call The environment the error reports as its calling context.
 #'
-#' @return `NULL`, invisibly, when the data can carry the declaration.
+#' @return `NULL`, invisibly, when the data can support the declaration.
 #'   Otherwise it raises an error of class `causalgenerics_forced_exposure_type`
 #'   and `causalgenerics_error`. A `forced` value that is not one of the three
 #'   types is refused first, by [rlang::arg_match0()].
 #'
 #' @seealso [match_exposure_type()], which resolves the declaration this checks,
-#'   and [detect_exposure_type()], which supplies the reading it quotes.
+#'   and [detect_exposure_type()], which supplies the type the error names.
 #'
 #' @export
 #'
 #' @examples
-#' # A declaration the data can carry passes silently.
+#' # A declaration the data can support passes silently.
 #' check_forced_type("binary", c(0, 1, NA, 1))
 #'
-#' # So does one detection would have read the other way.
+#' # So does a declaration that differs from what detection would choose.
 #' check_forced_type("continuous", rep_len(1:15, 300))
 #'
 #' # A binary exposure takes two values, and this one takes three.
@@ -358,9 +357,9 @@ check_forced_type <- function(
 #' Read the values an exposure takes
 #'
 #' @description
-#' The three readings [detect_exposure_type()] classifies from, exported so that
-#' a package taking its own decision from the same facts reads them the same
-#' way.
+#' The three checks [detect_exposure_type()] builds its classification from.
+#' They are exported so that a package making its own decision from the same
+#' facts computes them the same way.
 #'
 #' `observed_values()` returns the distinct values a vector takes.
 #' `has_two_levels()` reports whether there are exactly two of them.
@@ -369,18 +368,18 @@ check_forced_type <- function(
 #'
 #' @details
 #' A missing value is not a level. `observed_values()` drops the missing values
-#' before taking the distinct ones, and that is what the other two count, so an
-#' exposure recorded with missing values is read as the exposure it is. Counting
-#' the missing values as a value of their own would give a binary exposure three
-#' levels, which takes it off the binary path entirely, and would make a
-#' categorical one look as though it had one category more than it has.
+#' before taking the distinct ones, and that is what the other two count, so
+#' missing values do not change the type. Counting them as a value of their own
+#' would give a binary exposure three levels, so it would no longer be treated
+#' as binary, and would make a categorical one look as though it had one
+#' category more than it has.
 #'
 #' `is_categorical()` treats a vector as categorical when the number of values
 #' it takes is less than 20 percent of the number of observations that are not
 #' missing. The threshold is strict, so a ratio of exactly 0.2 is not
 #' categorical. An exposure with nothing observed has no ratio to take, and
 #' `is_categorical()` returns `FALSE` for it rather than a missing value.
-#' [detect_exposure_type()] reads factor and character vectors before it
+#' [detect_exposure_type()] classifies factor and character vectors before it
 #' applies this heuristic, so an entirely missing factor or character vector is
 #' classified as binary, and any other entirely missing vector as continuous.
 #'

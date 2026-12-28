@@ -26,10 +26,11 @@ class vector and \code{vcov} attached as the \code{ipw_vcov} attribute. Everythi
 else about the model is untouched. \code{vcov()} returns that matrix, and raises
 an error of class \code{causalgenerics_no_vcov_ipw_model}, and of the general
 class \code{causalgenerics_no_vcov}, when the attribute is absent. The
-constructor puts the class and the attribute on together, so a model
-carrying the class with nothing behind it passed through code that dropped
-its attributes and kept its class, and the covariance the model computed for
-itself is not a substitute for the one it lost.
+constructor adds the class and the attribute together, so a model that has
+the class but not the attribute has passed through code that dropped its
+attributes and kept its class. The model's own covariance is not a
+substitute for the one it lost, so \code{vcov()} signals an error rather than
+falling back to it.
 }
 \description{
 \code{new_ipw_model()} wraps one of the models an \code{\link[=ipw]{ipw()}} method was given so that
@@ -49,30 +50,30 @@ the two-step estimator either. In large samples the robust variance is
 conservative for the ATE when the weighting model is correctly specified and
 fitted by maximum likelihood, and for the ATT it can be too small or too
 large (Reifeis and Hudgens, 2022). A method that solves the estimating
-equations of both steps as one stacked system has the covariance that
-accounts for both on hand, and wrapping the model is how that block reaches a
-caller who writes \code{vcov(result$outcome_mod)}.
+equations of both steps as one stacked system already has the covariance that
+accounts for both, and wrapping the model makes that covariance available to
+a caller who writes \code{vcov(result$outcome_mod)}.
 
 The wrapper is two changes and no more: \code{"ipw_model"} is prepended to the
 model's class vector, and the matrix is attached as the \code{ipw_vcov} attribute.
 Nothing is registered for the class beyond \code{vcov()}, so \code{predict()}, \code{coef()},
-\code{model.frame()}, and every other generic walk past it to the model's own
-methods. That is what lets the corrected covariance travel with the model
-rather than beside it.
+\code{model.frame()}, and every other generic use the model's own methods. That is
+what lets the corrected covariance travel with the model rather than beside
+it.
 
 The constructor requires dimnames on both margins of \code{vcov} and checks that
 they are present rather than what they say, since only the fitting package
-knows which block of its stacked system belongs to which model. The
-conditional mode of an \code{\link[=ipw]{ipw()}} result is stricter: it pairs the block with the
-outcome model's coefficients by name, so both margins must carry exactly
-\code{names(coef(model))}, in any order. A block labeled otherwise is refused, with
-an error of class \code{causalgenerics_conditional_vcov_mismatch}, when
-\code{\link[=ipw-accessors]{vcov()}}, \code{\link[=ipw-accessors]{confint()}}, \code{as.data.frame()},
-or \code{print()} is asked for that mode, and by \code{\link[=pool_ipw]{pool_ipw()}} when it pools that
-mode; when the call names the other mode, \code{\link[=pool_ipw]{pool_ipw()}} records the refusal
-under \code{alternate} instead. A method whose estimating equations name the
-outcome parameters differently renames that block to the coefficient names
-before wrapping the outcome model.
+knows which block of its stacked covariance belongs to which model. The
+conditional reading of an \code{\link[=ipw]{ipw()}} result is stricter: it matches the matrix
+to the outcome model's coefficients by name, so both margins must carry
+exactly \code{names(coef(model))}, in any order. A matrix labeled otherwise is
+refused, with an error of class \code{causalgenerics_conditional_vcov_mismatch},
+when \code{\link[=ipw-accessors]{vcov()}}, \code{\link[=ipw-accessors]{confint()}},
+\code{as.data.frame()}, or \code{print()} is asked for that reading, and by
+\code{\link[=pool_ipw]{pool_ipw()}} when it pools that reading; when the call names the other
+reading, \code{\link[=pool_ipw]{pool_ipw()}} records the error under \code{alternate} instead. A method
+whose estimating equations name the outcome parameters differently should
+rename the matrix to the coefficient names before wrapping the outcome model.
 }
 \examples{
 dat <- data.frame(
@@ -86,7 +87,7 @@ wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
 outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
 
 # Written out literally, to show the wrapper rather than how the matrix is
-# computed. A real method takes this block from the estimating equations of
+# computed. A real method takes this matrix from the estimating equations of
 # both steps, labeled with the outcome model's coefficient names.
 terms <- names(coef(outcome_mod))
 corrected <- matrix(
@@ -102,7 +103,7 @@ class(wrapped)
 # The attached covariance rather than the model's own.
 identical(vcov(wrapped), corrected)
 
-# Everything else about the model reaches its own methods.
+# Every other generic uses the model's own method.
 coef(wrapped)
 }
 \references{

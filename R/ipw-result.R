@@ -10,42 +10,43 @@
 #' checks.
 #'
 #' @details
-#' The result layer is shared so that an IPW estimate reads the same way
+#' The result class is shared so that an IPW estimate reads the same way
 #' whichever package produced it. A package supplying an `ipw()` method builds
-#' its return here and inherits the `print()` and `as.data.frame()` methods
-#' registered against the class rather than writing its own. Two packages each
+#' its return value with `new_ipw()` and inherits the `print()` and
+#' `as.data.frame()` methods registered against the class rather than writing
+#' its own. Two packages each
 #' defining `print.ipw()` would collide in the shared S3 method table, which is
 #' the situation this package exists to prevent.
 #'
-#' The component names and their order are part of the contract, since a caller
-#' may read a component by name or by position. `fit` is present on every
-#' path, including the ones that have no fitted variance object to report, and
-#' `effects` and `readings` are present whether or not the method that built the
-#' result named a mode or a set of readings.
+#' The component names and their order are fixed, since a caller may read a
+#' component by name or by position. `fit` is always present, even for a method
+#' with no fitted variance object, and `effects` and `readings` are present
+#' whether or not the method that built the result named a reading or a set of
+#' readings.
 #'
 #' `print()` writes the estimand and the call of each component model, then the
-#' table of the surface the result's presentation mode names. The section below
-#' describes the two modes and what each one tabulates.
+#' table of the reading the result presents. The section below describes the
+#' two readings and what each one tabulates.
 #'
 #' `as.data.frame()` reports the result as a tidier-shaped table rather than as
 #' a copy of the `estimates` component. In the marginal reading its columns are
 #' `term`, then `contrast` when the result names contrasts, then `group` when it
 #' names subgroups, then `estimate`, `std.error`, `statistic`, and `p.value`.
 #' Those are the names the tidier convention uses, so a fitting package's
-#' `tidy()` method is this table read as a tibble and nothing more. The
+#' `tidy()` method can return this table as a tibble and do nothing else. The
 #' `estimates` component itself is unchanged by any of what follows.
 #'
 #' The conditional reading reports the outcome model's coefficients under those
 #' same headings, one row per coefficient, with `term` naming the coefficient
 #' and `std.error` the standard error the corrected covariance implies. It names
-#' no contrasts and no subgroups: those key the rows of the effects table, and a
-#' coefficient is named by itself. It is the table
+#' no contrasts and no subgroups: those identify the rows of the effects table,
+#' and a coefficient is named by itself. It is the table
 #' [`as.data.frame()`][ipw-pooled-methods] reports for a pooled result in the
 #' same reading, without the `df` column a pooled result has and an unpooled one
 #' does not.
 #'
-#' A result whose outcome model carries no corrected block has no such standard
-#' error to report, and the reading is refused with an error of class
+#' A result whose outcome model carries no corrected covariance has no such
+#' standard error to report, and the reading is refused with an error of class
 #' `causalgenerics_no_conditional_vcov` rather than reported from the standard
 #' errors the model computed for itself. That is where the table parts company
 #' with `print()`, which writes those coefficients under a note saying that no
@@ -60,26 +61,27 @@
 #' were built at. The bounds `estimates` stores are returned when every row of
 #' the frame records the level asked for. They need not be the normal pair: a
 #' bootstrap or profile interval is asymmetric about the estimate, and even a
-#' normal one rounded on its way into the frame is not the number recomputing
-#' gives. At any other level, and for a frame whose rows disagree about the
-#' level or record none, the bounds are the normal approximation built from the
-#' estimate and its standard error. The conditional reading has no stored pair
-#' to prefer, since the bounds the frame holds belong to the effects the other
-#' reading reports, so its bounds are the normal approximation at every level.
+#' normal interval that was rounded before it was stored differs from one
+#' recomputed now. At any other level, and for a frame whose rows disagree about
+#' the level or record none, the bounds are the normal approximation built from
+#' the estimate and its standard error. The conditional reading has no stored
+#' pair to prefer, since the bounds the frame holds belong to the effects the
+#' other reading reports, so its bounds are the normal approximation at every
+#' level.
 #'
 #' With `exponentiate = TRUE` the `log(rr)` and `log(or)` rows of the marginal
 #' table move to their natural scale, exponentiating the point estimate and the
 #' confidence bounds and relabeling the two terms `"rr"` and `"or"`. Standard
-#' errors, statistics, and p-values stay on the log scale, where the inference is
-#' done, and the interval is settled before the scale is: bounds recomputed at
-#' another level are built on the log scale and exponentiated afterwards. The
-#' covariance described below travels on the returned table under the same
-#' `ipw_vcov` attribute while the rows are on the scale they were estimated on,
-#' and is dropped when `exponentiate = TRUE`, since a matrix left attached there
-#' would describe neither the table it sits on nor anything else.
+#' errors, statistics, and p-values stay on the log scale, where the inference
+#' is done, and the interval is computed before the transformation: bounds
+#' recomputed at another level are built on the log scale and then
+#' exponentiated. The covariance described below is attached to the returned
+#' table under the same `ipw_vcov` attribute, except when `exponentiate = TRUE`,
+#' since it describes the log-scale estimates rather than the exponentiated ones
+#' in the table.
 #'
-#' A conditional table has no rows labeled as ratios to pick out, so the link the
-#' outcome model was fitted with settles the question for the whole table: a
+#' A conditional table has no rows labeled as ratios to pick out, so the link
+#' the outcome model was fitted with settles the question for the whole table: a
 #' `logit` link puts every coefficient on the log odds scale and a `log` link
 #' puts every coefficient on the scale of the log of the conditional mean, and
 #' an exponential undoes both. Exponentiated, a coefficient on a single
@@ -87,76 +89,77 @@
 #' `log` link, which is a risk ratio for a binary outcome and a rate ratio for a
 #' count. A product (interaction) term exponentiates to a ratio of two such
 #' ratios, and the intercept to the odds, or the mean, at the reference values
-#' of the predictors. Every estimate moves and no term is
-#' relabeled, since a coefficient name names the term rather than the scale its
-#' estimate is reported on. Every other link raises an error of class
+#' of the predictors. Every estimate moves and no term is relabeled, since a
+#' coefficient name names the term rather than the scale its estimate is
+#' reported on. Every other link raises an error of class
 #' `causalgenerics_exponentiate_link`, and of the classes
 #' `causalgenerics_invalid_argument_exponentiate` and
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients
-#' that describe nothing once exponentiated. That is the rule
-#' [`as.data.frame()`][ipw-pooled-methods] keeps for a pooled result, in the same
-#' words.
+#' that describe nothing once exponentiated. The same rule applies to a pooled
+#' result; see [`as.data.frame()`][ipw-pooled-methods].
 #'
 #' # The effect labels
 #'
 #' Every row of `estimates` has a label, and it is the label rather than the
 #' position that `print()` writes down the side of its table and that
 #' [`coef()`][ipw-accessors], [`vcov()`][ipw-accessors], and
-#' [`confint()`][ipw-accessors] name their results with. The label is the
-#' columns that name a row, pasted together in the order they appear in the
-#' frame's contract: the `effect` column, then `contrast` when the result names
-#' contrasts, then `group` when it names subgroups. A binary exposure estimated
+#' [`confint()`][ipw-accessors] name their results with. The label pastes
+#' together the columns that name a row, in this order: the `effect` column,
+#' then `contrast` when the result names contrasts, then `group` when it names
+#' subgroups. A binary exposure estimated
 #' for the whole sample is labeled `"rd"`, a categorical one `"rd b vs a"`, and
-#' one reported by subgroup `"rd b vs a sex = 0"`. A categorical exposure repeats
-#' each effect measure across its contrasts and a subgroup analysis repeats each
-#' one across its groups, so `effect` alone would name several rows the same
-#' thing.
+#' one reported by subgroup `"rd b vs a sex = 0"`. A categorical exposure
+#' repeats each effect measure across its contrasts and a subgroup analysis
+#' repeats each one across its groups, so `effect` alone would name several rows
+#' the same thing.
 #'
-#' # The presentation mode
+#' # The marginal and conditional readings
 #'
 #' A result reports its effects in one of two readings, recorded in the
 #' `effects` field. The `"marginal"` reading shows the causal contrast
 #' estimates the method targeted; the `"conditional"` reading presents the
-#' outcome model's coefficient surface. The field says which one the result
-#' presents, and [as_marginal()] and [as_conditional()] are how a caller moves a
-#' result between them.
+#' outcome model's coefficients. The field says which one the result presents,
+#' and [as_marginal()] and [as_conditional()] are how a caller moves a result
+#' between them.
 #'
-#' Which readings a result can present at all is the separate fact the
-#' `readings` field records. Both surfaces exist on most results and not on all
-#' of them: an exposure entering the outcome model through several columns has
-#' no single coefficient to read as the conditional effect, and a package that
-#' builds such a result records the reading it can answer for. A result records
-#' both unless the method that built it said otherwise, and the mode it records
-#' has to be one of them, so a result never presents a reading it does not
-#' support. Asking one for the reading it does not support raises an error of
-#' class `causalgenerics_unsupported_reading`, whether it is asked through the
-#' mode generics, through [`coef()`][ipw-accessors],
+#' The `readings` field records which readings a result can present at all.
+#' Most results support both, but not all: an exposure that enters the outcome
+#' model through several columns has no single coefficient to read as the
+#' conditional effect, so a package that builds such a result records only the
+#' reading it supports. A result records both unless the method that built it
+#' said otherwise, and the reading it presents has to be one of them, so a
+#' result never presents a reading it does not support. Asking one for the
+#' reading it does not support raises an error of class
+#' `causalgenerics_unsupported_reading`, whether it is asked through
+#' [as_marginal()] or [as_conditional()], through [`coef()`][ipw-accessors],
 #' [`vcov()`][ipw-accessors], or [`confint()`][ipw-accessors], or through the
-#' `effects` argument of `as.data.frame()`. A result stored before the field
-#' existed records no set and is read as supporting both.
+#' `effects` argument of `as.data.frame()`. A result built with causalgenerics
+#' 0.1.0 has no `readings` field and is treated as supporting both.
 #'
-#' A printed result names its mode twice, since the two readings are different
-#' tables of different numbers: once on an `Effects:` line beside the estimand,
-#' and once in the heading of the table itself. The marginal reading tabulates
-#' the effect estimates the result stores, under `Marginal estimates:`. The
-#' conditional reading tabulates the outcome model's coefficients, under
-#' `Conditional estimates (outcome model):`, with the standard errors implied by
-#' the corrected covariance a fitting package attaches through [new_ipw_model()].
-#' Which coefficient each entry of that block belongs to is what its labels say
-#' rather than its row order, so a block attached in another order still prints
-#' each standard error beside the coefficient it belongs to.
+#' A printed result names its reading twice, since the two readings are
+#' different tables of different numbers: once on an `Effects:` line beside the
+#' estimand, and once in the heading of the table itself. The marginal reading
+#' tabulates the effect estimates the result stores, under `Marginal
+#' estimates:`. The conditional reading tabulates the outcome model's
+#' coefficients, under `Conditional estimates (outcome model):`, with the
+#' standard errors implied by the corrected covariance a fitting package
+#' attaches through [new_ipw_model()]. Each entry of the covariance is matched
+#' to its coefficient by its dimnames, not by its row order, so a matrix
+#' attached in another order still prints each standard error beside the right
+#' coefficient.
 #'
-#' An outcome model a fitting package never wrapped is still printed: the
+#' An outcome model that a fitting package did not wrap is still printed: the
 #' coefficients are written on their own, followed by a note saying that no
 #' covariance from the joint estimation is recorded, rather than beside the
 #' standard errors the model computed for itself. An outcome model that carries
 #' the [new_ipw_model()] class with no covariance behind it is refused instead,
-#' with an error of class `causalgenerics_no_vcov_ipw_model`, and one whose block
-#' cannot be paired with its coefficients with an error of class
-#' `causalgenerics_conditional_vcov_mismatch`. The note answers a package that
-#' has not adopted the contract by telling the reader to wrap the model, and that
-#' advice has already been taken in both of those cases: the object is what is
-#' wrong, not the package that produced it.
+#' with an error of class `causalgenerics_no_vcov_ipw_model`, and one whose
+#' covariance cannot be matched to its coefficients with an error of class
+#' `causalgenerics_conditional_vcov_mismatch`. The note tells the reader that
+#' the model needs to be wrapped with [new_ipw_model()], which is the fix when a
+#' fitting package has not yet adopted it. In both of those cases the model is
+#' already wrapped, so the problem is the object itself, not the package that
+#' produced it.
 #'
 #' An outcome model that reports no coefficients has no rows to tabulate under
 #' that heading, and the printed form says so in place of the table.
@@ -169,9 +172,9 @@
 #' and whose dimnames on both margins are the effect labels above.
 #' [`vcov()`][ipw-accessors] reads that attribute and raises an error when it is
 #' absent, so a method that has no covariance to report attaches none rather
-#' than a substitute: the standard errors in `estimates` give the diagonal of the
-#' matrix and say nothing about the off-diagonal entries, which are not zero for
-#' effects estimated from the same weighted means.
+#' than a substitute: the standard errors in `estimates` give the diagonal of
+#' the matrix and say nothing about the off-diagonal entries, which are not zero
+#' for effects estimated from the same weighted means.
 #'
 #' @param estimand The causal estimand the method targeted, such as `"ate"` or
 #'   `"att"`.
@@ -188,18 +191,18 @@
 #' @param se_method The standard error method that ran, such as `"mestimation"`
 #'   or `"linearization"`.
 #' @param fit The fitted variance object, or `NULL` when the method has none.
-#' @param effects For `new_ipw()`, the presentation mode the result reports its
-#'   effects in, either `"marginal"` or `"conditional"`; a method that names no
-#'   mode reports marginal effects. For `as.data.frame()`, the reading to
-#'   report: `NULL`, the default, reports the reading the result records, and
+#' @param effects For `new_ipw()`, the reading the result presents its effects
+#'   in, either `"marginal"` or `"conditional"`; a method that names no reading
+#'   reports marginal effects. For `as.data.frame()`, the reading to report:
+#'   `NULL`, the default, reports the reading the result presents, and
 #'   any other value overrides it for the one call and leaves the result as it
 #'   is. A reading the result does not support is refused with an error of class
 #'   `causalgenerics_unsupported_reading`.
 #' @param readings The readings the result supports, one or both of
 #'   `"marginal"` and `"conditional"`. The default is both, which is what every
-#'   result supported before the field existed. A method whose analysis has no
-#'   meaning under one of them names the other, and the mode the result records
-#'   has to be one of the readings named.
+#'   result built with causalgenerics 0.1.0 supports. A method whose analysis
+#'   has no meaning under one of them names the other, and the reading the
+#'   result presents has to be one of the readings named.
 #'
 #' @return `new_ipw()` returns an S3 object of class `ipw`: a list of the
 #'   following eight components, in this order.
@@ -219,36 +222,36 @@
 #'     error at the level they are asked for. For a categorical exposure the
 #'     data frame also has a `contrast` column, placed after `effect`, naming
 #'     the non-reference level and reference level of each contrast. A frame
-#'     stored against an earlier version of this contract names that column
-#'     `comparison`. The older name is read as an alias for the canonical one
-#'     wherever the column is read, so a result holding such a frame labels its
-#'     rows and reports its table exactly as one holding a `contrast` column
-#'     does. A method written now writes `contrast`. A result reported once per
-#'     level of a grouping variable also has a `group` column, placed after the
-#'     contrast column when one is present and after `effect` when the result
-#'     names no contrasts, naming the subgroup each row was estimated in as a
-#'     `"var = value"` string such as `"sex = 0"`. That column has one spelling
-#'     and no alias. Both optional columns are absent rather than constant when
-#'     the result reports one contrast or one group, since a column repeating a
-#'     single value down the table would read as a contrast or a subgroup that
-#'     was named. `group` must be character with no missing values; the
-#'     constructor refuses anything else with an error of class
-#'     `causalgenerics_invalid_argument_estimates`, and of the general class
-#'     `causalgenerics_invalid_argument`, since a label pasted from such a column
-#'     would relabel every row it keys without failing anywhere.}
+#'     built for causalgenerics 0.1.0 names that column `comparison`. The older
+#'     name is read as an alias for the canonical one wherever the column is
+#'     read, so a result holding such a frame labels its rows and reports its
+#'     table exactly as one holding a `contrast` column does. New methods should
+#'     write `contrast`. A result reported once per level of a grouping variable
+#'     also has a `group` column, placed after the contrast column when one is
+#'     present and after `effect` when the result names no contrasts, naming the
+#'     subgroup each row was estimated in as a `"var = value"` string such as
+#'     `"sex = 0"`. That column has one spelling and no alias. Both optional
+#'     columns are absent rather than constant when the result reports one
+#'     contrast or one group, since a column repeating a single value down the
+#'     table would read as a contrast or a subgroup that was named. `group` must
+#'     be character with no missing values; the constructor refuses anything
+#'     else with an error of class `causalgenerics_invalid_argument_estimates`,
+#'     and of the general class `causalgenerics_invalid_argument`, since a label
+#'     pasted from such a column would relabel every row it identifies without
+#'     failing anywhere.}
 #'   \item{`se_method`}{The standard error method used, such as `"mestimation"`
 #'     or `"linearization"`.}
 #'   \item{`fit`}{The fitted object the variance estimator produced, or `NULL`.
 #'     A method that stacks estimating equations records the M-estimator here;
-#'     the linearization path has no such object and records `NULL`.}
-#'   \item{`effects`}{The presentation mode, either `"marginal"` or
+#'     a linearization variance has no such object and records `NULL`.}
+#'   \item{`effects`}{The reading the result presents, either `"marginal"` or
 #'     `"conditional"`. The marginal reading shows the causal contrast
 #'     estimates and the conditional reading presents the outcome model's
-#'     coefficient surface. See [as_marginal()] and [as_conditional()].}
+#'     coefficients. See [as_marginal()] and [as_conditional()].}
 #'   \item{`readings`}{The readings the result supports, one or both of
-#'     `"marginal"` and `"conditional"`, and always including the mode above. A
-#'     result stored before the field existed carries fewer components and is
-#'     read as supporting both readings.}
+#'     `"marginal"` and `"conditional"`, and always including the reading in
+#'     `effects`. A result built with causalgenerics 0.1.0 has six components
+#'     rather than eight and is treated as supporting both readings.}
 #' }
 #'
 #'   `print()` returns its input invisibly. `as.data.frame()` returns a plain
@@ -258,7 +261,7 @@
 #'   in the conditional one.
 #'
 #' @seealso [ipw()], the generic these results come from, and [as_marginal()]
-#'   and [as_conditional()] for the presentation mode.
+#'   and [as_conditional()] for the two readings.
 #'
 #' @export
 #'
@@ -272,10 +275,11 @@
 #' wt_mod <- glm(z ~ x, family = binomial(), data = dat)
 #' ps <- fitted(wt_mod)
 #' wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
-#' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+#' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights =
+#' wts)
 #'
-#' # Written out literally, in the shape the return contract documents. These
-#' # stand in for what an `ipw()` method would compute from the models below.
+#' # Written out literally, in the shape documented under Value. These stand in
+#' # for what an `ipw()` method would compute from the models above.
 #' estimates <- data.frame(
 #'   effect = c("rd", "log(rr)", "log(or)"),
 #'   estimate = c(0.199882, 0.560414, 0.878313),
@@ -487,19 +491,19 @@ print_effect_table <- function(estimates) {
 #' `print()` is the view of whatever a caller is holding, and refusing there
 #' would leave a result that cannot be looked at at all. The coefficients are
 #' written on their own in that case, with a note saying what is missing, rather
-#' than beside the standard errors the model computed for itself: those treat the
-#' estimated weights as fixed, so they are not the standard errors of the
+#' than beside the standard errors the model computed for itself: those treat
+#' the estimated weights as fixed, so they are not the standard errors of the
 #' two-step estimator, and a column of them under this heading would be read as
 #' the corrected ones.
 #'
-#' A model carrying the `ipw_model` class with no covariance behind it is refused
-#' instead, and the error travels out of `print()`. So is one whose block cannot
-#' be paired with its coefficients. The note has nothing to tell either caller:
-#' it answers a package that has not adopted the contract by saying to wrap the
-#' model, and both of these models are wrapped. What is wrong is the object
-#' itself, which no constructor here could have produced, and an object in that
-#' state should fail the same way wherever it is met rather than reading as a
-#' result with one part missing.
+#' A model carrying the `ipw_model` class with no covariance behind it is
+#' refused instead, and the error travels out of `print()`. So is one whose
+#' block cannot be paired with its coefficients. The note has nothing to tell
+#' either caller: it answers a package that has not adopted the contract by
+#' saying to wrap the model, and both of these models are wrapped. What is wrong
+#' is the object itself, which no constructor here could have produced, and an
+#' object in that state should fail the same way wherever it is met rather than
+#' reading as a result with one part missing.
 #'
 #' A model that reports no coefficients has no rows to tabulate under this
 #' heading whatever covariance it carries, so it is told in a sentence and the
@@ -695,10 +699,10 @@ ipw_identity_columns <- function(estimates, all_spellings = FALSE) {
 #' A categorical exposure names each row's contrast in a column of the
 #' `estimates` frame, and the [new_ipw()] contract calls that column `contrast`.
 #' A frame stored against an earlier version of the contract calls it
-#' `comparison`, and a result holding one is still a result a caller has in hand,
-#' so the older name is read as an alias for the canonical one rather than as a
-#' shape this layer has no reading for. A frame carrying both is read under the
-#' canonical name.
+#' `comparison`, and a result holding one is still a result a caller has in
+#' hand, so the older name is read as an alias for the canonical one rather than
+#' as a shape this layer has no reading for. A frame carrying both is read under
+#' the canonical name.
 #'
 #' The alias is resolved here and nowhere else, so that the three surfaces which
 #' read the column cannot come to disagree about which frames name contrasts.
@@ -782,18 +786,18 @@ format_model_call <- function(mod) {
 #' @param exponentiate If `TRUE`, move the estimates that are on a log scale to
 #'   their natural scale. In the marginal reading those are the log risk ratio
 #'   and the log odds ratio, and the two terms are relabeled `"rr"` and `"or"`;
-#'   in the conditional reading the outcome model's link settles it for the whole
-#'   table, as the section above describes. The confidence bounds move with the
-#'   estimates. Standard errors, statistics, and p-values remain on the log
-#'   scale, and the `ipw_vcov` attribute is dropped rather than carried, since it
-#'   describes the estimates on the scale they were estimated on. Default is
+#'   in the conditional reading the outcome model's link settles it for the
+#'   whole table, as described under Details. The confidence bounds move with
+#'   the estimates. Standard errors, statistics, and p-values remain on the log
+#'   scale, and the `ipw_vcov` attribute is dropped rather than carried, since
+#'   it describes the estimates on the scale they were estimated on. Default is
 #'   `FALSE`. Like every argument after `...`, it must be written by its full
 #'   name. `exponentiate` came before the dots in causalgenerics 0.1.0, where it
 #'   could be passed as the fourth positional argument or abbreviated, and calls
-#'   such as `as.data.frame(x, NULL, FALSE, TRUE)` and
-#'   `as.data.frame(x, exp = TRUE)` are now refused rather than ignored.
-#' @param call The call to report a refusal against. A tidier that builds its
-#'   table by calling this method passes the call a user wrote, so the refusal
+#'   such as `as.data.frame(x, NULL, FALSE, TRUE)` and `as.data.frame(x, exp =
+#'   TRUE)` are now refused rather than ignored.
+#' @param call The call to report an error against. A tidier that builds its
+#'   table by calling this method passes the call a user wrote, so the error
 #'   names the function they typed rather than the delegation behind it. The
 #'   default is the method's own call, which is what a direct call reports.
 #' @rdname new_ipw
@@ -1059,8 +1063,8 @@ ipw_term_columns <- function(estimates) {
 #'
 #' A `NULL` covariance sets no attribute, which is what a result that carries
 #' none and a table reported on another scale both want. It is the right answer
-#' rather than an accident of assignment, so the callers pass `NULL` deliberately
-#' rather than skipping the assignment.
+#' rather than an accident of assignment, so the callers pass `NULL`
+#' deliberately rather than skipping the assignment.
 #'
 #' @param columns The named list of columns, in order.
 #' @param bounds The confidence bounds, or `NULL` when none were asked for.
@@ -1140,8 +1144,8 @@ interval_bounds <- function(estimates, conf.level) {
 #' Refuse an argument that is not a flag
 #'
 #' A number takes a branch of a bare `if` by whether it is zero, a string errors
-#' there unless it reads as a logical, and a missing logical errors from the `if`
-#' itself, each with a message about the condition rather than about the
+#' there unless it reads as a logical, and a missing logical errors from the
+#' `if` itself, each with a message about the condition rather than about the
 #' argument the caller wrote. All three are refused here, so that what an
 #' argument had to be is said once and in the same words wherever it is said.
 #'
@@ -1180,10 +1184,10 @@ check_flag <- function(value, arg, call = sys.call(-1)) {
 #' so.
 #'
 #' Two kinds of dots are refused. An unnamed argument is always a caller's,
-#' since nothing in base R passes one to an `as.data.frame()` method. A named one
-#' is refused when its name is a prefix of an argument after the dots. The test
-#' is a prefix rather than `pmatch()`, so that `conf`, which would abbreviate
-#' either confidence argument, is caught as well.
+#' since nothing in base R passes one to an `as.data.frame()` method. A named
+#' one is refused when its name is a prefix of an argument after the dots. The
+#' test is a prefix rather than `pmatch()`, so that `conf`, which would
+#' abbreviate either confidence argument, is caught as well.
 #'
 #' Every other named extra is left alone. They belong to the generic, and base R
 #' passes some of them through, such as the `stringsAsFactors` that
@@ -1363,8 +1367,8 @@ check_estimates_effect <- function(estimates, call = sys.call(-1)) {
 #' number, which names a value without saying which variable took it.
 #'
 #' Every row it groups has to name a group. A missing one pastes into a label
-#' reading `"rd NA"`, which describes no subgroup, and two of them paste into the
-#' same label, which leaves `coef()` naming two elements the same thing and
+#' reading `"rd NA"`, which describes no subgroup, and two of them paste into
+#' the same label, which leaves `coef()` naming two elements the same thing and
 #' `printCoefmat()` with row names it cannot be handed.
 #'
 #' A frame that names no subgroups is the frame every fitting package writes

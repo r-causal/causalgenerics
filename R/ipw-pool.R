@@ -28,7 +28,7 @@
 #'
 #' `mice` is not a dependency, and nothing here is imported from it. A `mira` is
 #' recognized by its class, and `pool_ipw()` uses only its `analyses` component,
-#' so a package that produces one by another route is answered the same way.
+#' so a `mira` produced by another package is handled the same way.
 #'
 #' # The two readings
 #'
@@ -36,29 +36,27 @@
 #' pooled. `effects` says which of them the returned result presents, and the
 #' other is stored whole under `alternate`, so a caller moves a pooled result
 #' between the two afterwards with [as_marginal()] and [as_conditional()] rather
-#' than pooling again. Which reading was named therefore decides which pair of
-#' frames is the active one rather than what was computed at all: pooling one
-#' reading and moving to the other gives the frames pooling the other directly
-#' gives.
+#' than pooling again. Naming a reading only chooses which pair of frames the
+#' result presents; it does not change what is computed. Pooling one reading and
+#' then switching to the other gives the same frames as pooling the other
+#' directly.
 #'
-#' The reading the call names is pooled first and is not guarded, so a set that
-#' cannot be pooled on it is refused as it always was. The other reading is
-#' pooled under a guard, since a set that cannot be pooled on it is a result with
-#' one reading rather than a failed pooling: nothing about the reading the caller
-#' asked for is wrong. `alternate` then records that reading and the refusal it
-#' raised, and asking the result for it later raises that refusal in the words it
-#' used. The commonest case is a set of results whose outcome models carry no
-#' corrected covariance, which is what the conditional reading is pooled from.
+#' An error while pooling the reading the call names stops the call. An error
+#' while pooling the other reading does not, since the set still has one valid
+#' reading and nothing is wrong with the one the caller asked for: `alternate`
+#' records that reading and the error it raised, and asking the result for it
+#' later raises the same error with the same message. The most common case is a
+#' set of results whose outcome models carry no corrected covariance, which the
+#' conditional reading is pooled from.
 #'
-#' The readings the results declare are read before either surface is, so a set
-#' whose results support one reading pools that one and no other. Naming the
-#' reading they do not support refuses the call with an error of class
+#' The readings each result supports are checked before anything is pooled, so
+#' a set whose results support one reading pools only that one. Naming the
+#' reading they do not support is an error of class
 #' `causalgenerics_unsupported_reading_marginal` or
-#' `causalgenerics_unsupported_reading_conditional`, in the words a result raises
-#' when the same reading is asked of it directly and a sentence saying which
-#' result of the set that was, since what the caller asked for is a reading of
-#' the analysis rather than a way of pooling it. Leaving `effects` at `NULL`
-#' pools the reading the results record and puts that same refusal on
+#' `causalgenerics_unsupported_reading_conditional`. Its message is the one a
+#' single result gives when asked for that reading, followed by a sentence
+#' saying which result of the set it was. Leaving `effects` at `NULL` pools the
+#' reading the results present and puts that same error on
 #' `alternate` as the reason the other reading has no frames, so
 #' [as_marginal()] or [as_conditional()] on the pooled result afterwards raises
 #' an error of class `causalgenerics_pool_missing_surface_marginal` or
@@ -66,7 +64,7 @@
 #' has to support the reading being pooled, since the pooled estimate of an
 #' effect is an average over all of them, so a set where one result alone lacks
 #' it is refused for that result. The caller has to go back to that one result,
-#' so the refusal names its position in `fits` in a sentence of its own and
+#' so the error names its position in `fits` in a sentence of its own and
 #' carries the position under `position`.
 #'
 #' The components describing the analyses rather than a reading of them are
@@ -80,16 +78,15 @@
 #' The pooled estimate of an effect is an average of the per-imputation ones, so
 #' the results have to be estimating the same things the same way. The results
 #' must agree about their `estimand`, their `se_method`, and the link their
-#' outcome models were fitted with. They must also agree about the presentation
-#' mode they record, unless `effects` is supplied; about the effects they report
-#' in the reading being pooled; and about the confidence level they store for
-#' that reading, unless `conf_level` is supplied. The paragraphs below give the
+#' outcome models were fitted with. They must also agree about the reading they
+#' present, unless `effects` is supplied; about the effects they report in the
+#' reading being pooled; and about the confidence level they store for that
+#' reading, unless `conf_level` is supplied. The paragraphs below give the
 #' detail. A set that breaks one of these requirements is refused with an error
-#' of class
-#' `causalgenerics_pool_mismatch`, and of a second class naming which of those
-#' it was: `causalgenerics_pool_mismatch_estimand`,
+#' of class `causalgenerics_pool_mismatch`, and of a second class naming which
+#' of those it was: `causalgenerics_pool_mismatch_estimand`,
 #' `causalgenerics_pool_mismatch_se_method`,
-#' `causalgenerics_pool_mismatch_effects` for the presentation mode,
+#' `causalgenerics_pool_mismatch_effects` for the reading presented,
 #' `causalgenerics_pool_mismatch_labels` for the effects reported,
 #' `causalgenerics_pool_mismatch_conf_level`, or
 #' `causalgenerics_pool_mismatch_outcome_link`. The field the results disagree
@@ -98,8 +95,8 @@
 #'
 #' Those requirements are not all of one kind. The estimand, the standard error
 #' method, and the outcome model link describe the results rather than a reading
-#' of them, and so does the presentation mode when `effects` leaves it to be
-#' read; a disagreement about any of those refuses the call. Which effects a
+#' of them, and so does the reading they present when `effects` is `NULL`; a
+#' disagreement about any of those refuses the call. Which effects a
 #' result reports and what level it reported them at are properties of one
 #' reading of it, and those requirements bind the reading being pooled: a
 #' disagreement confined to the reading the call did not name is recorded on
@@ -114,15 +111,15 @@
 #' A label carries the subgroup a row was estimated in along with the effect and
 #' the contrast, so a set whose results report different subgroups, or the same
 #' subgroups in different orders, disagrees about its labels and is refused
-#' through that requirement rather than through one of its own. A subgroup
-#' observed in one imputation and not in another is the case this answers: there
-#' is no row to average the missing one with, and pooling by position would
-#' combine two subgroups that answer different questions.
+#' through that requirement rather than through one of its own. This rule is for
+#' a subgroup observed in one imputation and not in another: there is no row to
+#' average the missing one with, and pooling by position would combine two
+#' subgroups that answer different questions.
 #'
 #' Two of those agreements are only required when the argument that would settle
-#' the question is left at `NULL`. Naming `effects` says which surface to pool
-#' and the stored mode is not read at all; naming `conf_level` says what the
-#' bounds report and the stored level is not read at all.
+#' the question is left at `NULL`. Naming `effects` says which reading to pool,
+#' and the reading the results present is not read at all; naming `conf_level`
+#' says what the bounds report, and the stored level is not read at all.
 #'
 #' # The complete-data degrees of freedom
 #'
@@ -142,11 +139,11 @@
 #' count comes from it is at least 1, since the adjustment has nothing to work
 #' with at zero.
 #'
-#' When nothing reports a count, `pool_ipw()` assumes an infinite value,
-#' setting `dfcom` to `Inf`, and issues a warning of class
-#' `causalgenerics_pool_large_sample`. That is the large-sample assumption, and
-#' it gives the largest degrees of freedom, and so the narrowest intervals, the
-#' adjustment can produce, which is why it is announced.
+#' When nothing reports a count, `pool_ipw()` sets `dfcom` to `Inf`, the
+#' large-sample assumption, and issues a warning of class
+#' `causalgenerics_pool_large_sample`. It warns because `Inf` gives the largest
+#' degrees of freedom, and so the narrowest intervals, the adjustment can
+#' produce.
 #'
 #' # The scale the effects are pooled on
 #'
@@ -165,14 +162,15 @@
 #' @param ... These dots exist so that every argument after `fits` is matched by
 #'   name. Passing anything through them is an error.
 #' @param effects The reading the pooled result presents, either `"marginal"` or
-#'   `"conditional"`. `NULL`, the default, presents the reading the results
-#'   record. Both readings are pooled whenever both can be, so this says which
+#'   `"conditional"`. `NULL`, the default, uses the reading the results
+#'   present. Both readings are pooled whenever both can be, so this says which
 #'   one the result reports and which one it stores beside it. The marginal
 #'   reading pools the causal contrast estimates; the conditional reading pools
 #'   the outcome models' coefficients, with the standard errors implied by the
 #'   corrected covariance each one carries.
 #' @param dfcom The complete-data degrees of freedom. `NULL`, the default, reads
-#'   them off the results as the section above describes.
+#'   them off the results, as described in the section "The complete-data
+#'   degrees of freedom".
 #' @param conf_level The level the pooled bounds report. `NULL`, the default,
 #'   resolves the level for each reading separately. The marginal reading uses
 #'   the level the results' `estimates` frames store, or `0.95` when they store
@@ -197,11 +195,11 @@
 #'     both margins; when any of them carried none, no attribute is attached,
 #'     since a matrix built from a subset of the imputations would sit beside
 #'     estimates built from all of them.}
-#'   \item{`pooling`}{A data frame keyed by the same columns that name a row of
-#'     the frame above, holding `ubar` (the within-imputation variance), `b` (the
-#'     between-imputation variance), `riv` (the relative increase in variance),
-#'     `lambda` (the proportion of the total variance due to missingness), and
-#'     `fmi` (the fraction of missing information).}
+#'   \item{`pooling`}{A data frame whose rows are identified by the same columns
+#'     that name a row of the frame above, holding `ubar` (the within-imputation
+#'     variance), `b` (the between-imputation variance), `riv` (the relative
+#'     increase in variance), `lambda` (the proportion of the total variance due
+#'     to missingness), and `fmi` (the fraction of missing information).}
 #'   \item{`se_method`}{The standard error method every pooled result used.}
 #'   \item{`effects`}{The reading that was pooled, either `"marginal"` or
 #'     `"conditional"`.}
@@ -215,12 +213,12 @@
 #'   \item{`alternate`}{The reading the result does not present, in one of two
 #'     shapes. When that reading was pooled it is a list of `effects`, naming
 #'     which reading it is, and `estimates` and `pooling`, the two frames
-#'     described above built for it and built the same way, the pooled covariance
-#'     on the estimates frame included. When it could not be pooled it is a list
-#'     of `effects` and `reason`, the message of the refusal that reading raised.
-#'     [as_marginal()] and [as_conditional()] read this component to move the
-#'     result between the two readings, and the accessors that take an `effects`
-#'     argument read it the same way.}
+#'     described above built for it and built the same way, the pooled
+#'     covariance on the estimates frame included. When it could not be pooled
+#'     it is a list of `effects` and `reason`, the message of the error that
+#'     reading raised. [as_marginal()] and [as_conditional()] read this
+#'     component to move the result between the two readings, and the accessors
+#'     that take an `effects` argument read it the same way.}
 #' }
 #'
 #' @references
@@ -251,9 +249,8 @@
 #' })
 #'
 #' # The estimates each analysis produced, written out literally in the shape
-#' # the `ipw()` return contract documents. What is being shown is the pooling,
-#' # so these stand in for what a method would compute from the models beside
-#' # them.
+#' # `new_ipw()` documents. The example is about the pooling, so these stand in
+#' # for what a method would compute from the models built below.
 #' estimate <- list(c(0.20, 0.55), c(0.30, 0.60), c(0.40, 0.65))
 #' std_err <- list(c(0.10, 0.25), c(0.20, 0.30), c(0.30, 0.35))
 #'
@@ -304,7 +301,7 @@
 #' # The complete-data count the adjustment used, read off the outcome models.
 #' pooled$dfcom
 #'
-#' # Naming one settles it directly, and the pooled degrees of freedom move.
+#' # Naming one settles it directly, and the pooled degrees of freedom change.
 #' pool_ipw(fits, dfcom = 500)$estimates$df
 #'
 #' # The ratio effect stays on the log scale it was estimated on.
@@ -913,9 +910,9 @@ pool_surface <- function(fit, effects, position = NULL, call = sys.call(-1)) {
 #'
 #' Both sides of the pooling read the frame this way, so they read it through
 #' one helper. [pool_ipw()] asks it what level the results it is pooling agree
-#' on, and `as.data.frame()` on the pooled result asks it what level the frame it
-#' is reporting was built at. Two copies would be two places for that reading to
-#' drift.
+#' on, and `as.data.frame()` on the pooled result asks it what level the frame
+#' it is reporting was built at. Two copies would be two places for that reading
+#' to drift.
 #'
 #' @param estimates The `estimates` component of an `ipw` or an `ipw_pooled`
 #'   object.

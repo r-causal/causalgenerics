@@ -19,22 +19,22 @@ from \code{.exposure}. A calling function passes its own argument through.}
 
 \item{.exposure}{The exposure vector to classify.}
 
-\item{valid_types}{The types the calling function can answer, including
-\code{"auto"} where it offers detection. The unsupported refusal names this set
-without \code{"auto"}, which is a request for detection rather than a type an
-exposure can have.}
+\item{valid_types}{The types the calling function supports, including
+\code{"auto"} where it offers detection. The unsupported-type error names this
+set without \code{"auto"}, which is a request for detection rather than a type
+an exposure can have.}
 
-\item{arg}{The name the announcement gives the exposure argument. A function
-whose exposure argument is named something else passes its own name, so the
-announcement never points at an argument the caller does not have.}
+\item{arg}{The name of the exposure argument, used in the announcement. A
+function whose exposure argument has a different name passes that name, so
+the message names an argument the caller actually has.}
 
-\item{announce}{Should the detected type be announced? The announcement
-reports which branch the analysis took, so a caller passes \code{FALSE} where
-that is not worth reporting, such as one detecting several exposures at
-once. It is suppressed for every call, whatever this argument says, when
+\item{announce}{Should the detected type be announced? The announcement says
+which type was chosen, so a caller passes \code{FALSE} where that is not worth
+reporting, such as when detecting several exposures at once. It is
+suppressed for every call, whatever this argument says, when
 \code{options(causalgenerics.quiet = TRUE)}.}
 
-\item{call}{The environment both refusals report as their calling context.}
+\item{call}{The environment both errors report as their calling context.}
 }
 \value{
 A single string: \code{"binary"}, \code{"categorical"}, or \code{"continuous"}.
@@ -43,48 +43,48 @@ A single string: \code{"binary"}, \code{"categorical"}, or \code{"continuous"}.
 \code{match_exposure_type()} turns the \code{exposure_type} argument a function
 exposes into the type it will actually work on. A caller either declares one
 of the three types or asks for \code{"auto"}, and a function declares through
-\code{valid_types} which of them it can answer.
+\code{valid_types} which of them it supports.
 }
 \details{
-Resolution has two tiers, and which one a request falls into is what the
-refusal says. A type this package knows but the calling function does not
-support is refused as unsupported, with an error of class
+An invalid type gets one of two errors, depending on the problem. A type this
+package knows but the calling function does not support is refused as
+unsupported, with an error of class
 \code{causalgenerics_unsupported_exposure_type} and of the general class
 \code{causalgenerics_error}, and the message names the types the function does
-support. A string that is no exposure type at all is
-refused as an unrecognized value instead, by \code{\link[rlang:arg_match]{rlang::arg_match()}}, which
-names the choices and suggests the nearest one. Both refusals report the
-environment given in \code{call}, so a consumer package names its own function
-rather than this one.
+support. A string that is not an exposure type at all is refused as an
+unrecognized value instead, by \code{\link[rlang:arg_match]{rlang::arg_match()}}, which names the choices
+and suggests the nearest one. Both errors report the environment given in
+\code{call}, so a consumer package names its own function rather than this one.
 
-A detected type outside \code{valid_types} reaches the same unsupported refusal as
-a declared one. Naming a type and letting it be detected therefore give the
-same answer, and a caller cannot get further into a function by leaving the
-type off.
+A detected type that is not in \code{valid_types} gets the same error as a
+declared one, so naming a type and leaving it to detection give the same
+answer, and a caller cannot get further into a function by leaving the type
+off.
 
-A declared type that the function supports is returned as it stands. The data
-is not consulted on that path and nothing is announced: the declaration is
-how the caller models the exposure, and a heuristic over unique values does
-not overrule it. A function that also wants a declaration the data cannot
-carry refused calls \code{\link[=check_forced_type]{check_forced_type()}}, which is a separate decision.
+A declared type that the function supports is returned as it is. The data are
+not consulted and nothing is announced: the declaration is how the caller
+models the exposure, and a heuristic over unique values does not overrule it.
+A function that also wants to refuse a declaration the data cannot support
+calls \code{\link[=check_forced_type]{check_forced_type()}} separately.
 
-A function that narrows \code{valid_types} narrows the default of its own
+A function that narrows \code{valid_types} should narrow the default of its
 \code{exposure_type} argument to match. The two are matched against each other, so
-a function offering all four choices while supporting three of them reports
-the mismatch on the first call that leaves the argument at its default.
+a function that offers all four choices but supports three gets an error the
+first time a caller leaves the argument at its default.
 }
 \examples{
 dose <- rep_len(1:15, 300)
 
-# `"auto"` reads the exposure and announces what it read: 15 distinct values
-# among 300 observations is categorical.
+# With `"auto"`, the type is detected from the data and announced: 15
+# distinct values among 300 observations is categorical.
 match_exposure_type("auto", dose)
 
-# A declared type is returned as it stands, without consulting the data, so
+# A declared type is returned as it is, without consulting the data, so
 # the same dose declared continuous is continuous.
 match_exposure_type("continuous", dose)
 
-# A function that works on two of the types says so.
+# A function that supports only two of the types lists them in
+# `valid_types`, and a declared type outside them is an error.
 try(match_exposure_type(
   "continuous",
   c(0, 1),
@@ -92,7 +92,7 @@ try(match_exposure_type(
 ))
 }
 \seealso{
-\code{\link[=detect_exposure_type]{detect_exposure_type()}}, which supplies the reading under
-\code{"auto"}, and \code{\link[=check_forced_type]{check_forced_type()}}, which refuses a declaration the data
-cannot carry.
+\code{\link[=detect_exposure_type]{detect_exposure_type()}}, which supplies the type under \code{"auto"},
+and \code{\link[=check_forced_type]{check_forced_type()}}, which refuses a declaration the data cannot
+support.
 }

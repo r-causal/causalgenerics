@@ -9,9 +9,9 @@
 #'
 #' @details
 #' This is a helper rather than a method, and it cannot become one. vctrs
-#' resolves `vec_ptype2()` with an exact lookup on `class(x)[[1]]` and never
-#' walks the rest of the class vector, so a method registered on `causal_wts` is
-#' never found for a concrete subclass. Each package therefore keeps its own
+#' resolves `vec_ptype2()` with an exact lookup on `class(x)[[1]]` and does not
+#' look at the rest of the class vector, so a method registered on `causal_wts`
+#' is not found for a concrete subclass. Each package therefore keeps its own
 #' `vec_ptype2.<cls>.<cls>` method, and that method can call this from inside
 #' it. For a class `bw` built by a constructor `new_bw()`, with a warning helper
 #' of its own, that would read:
@@ -32,28 +32,30 @@
 #' Two vectors that record no estimand are compatible, which is the ordinary
 #' case for continuous-exposure weights rather than an edge case.
 #'
-#' `ptype` is evaluated only on the compatible path. A caller's prototype is
-#' usually a live constructor call over metadata the two vectors do not agree
-#' on, so the downgrade path never forces it.
+#' `ptype` is evaluated only when the estimands match. A caller usually builds
+#' the prototype with a constructor call on metadata the two vectors might not
+#' share, so when the estimands differ, that call is not run.
 #'
-#' The condition belongs to the caller. This function signals nothing of its
-#' own: `on_downgrade()` runs exactly once when the estimands differ, and
-#' whatever it signals reaches the user unchanged. Each concrete class chooses
-#' the class of that condition, and whether to signal one at all, so choosing
-#' for them here would break the classes that already signal their own.
+#' The caller decides what condition, if any, to signal. This function signals
+#' nothing of its own: `on_downgrade()` runs exactly once when the estimands
+#' differ, and whatever it signals reaches the user unchanged. Each concrete
+#' class chooses the class of that condition, and whether to signal one at all,
+#' so choosing for them here would break the classes that already signal their
+#' own.
 #'
-#' The scope is one pairing and one rule, which is as much as the concrete
-#' classes share. A class that checks nothing beyond the estimand can hand over
-#' its whole method, as in the example above. A class that compares further
-#' metadata after the estimand, each field with its own message and its own
-#' bail-out, can use this for the estimand alone and keep its own control flow.
-#' Such a caller can pass a sentinel as `ptype` and carry on with its remaining
-#' checks when that sentinel comes back.
+#' The helper covers one pairing and one rule, because that is all the concrete
+#' classes have in common. A class that checks nothing beyond the estimand can
+#' delegate its whole method to it, as in the example above. A class that
+#' compares further metadata after the estimand, each field with its own message
+#' and its own early return, can use this for the estimand alone and keep its
+#' own control flow. Such a caller can pass a sentinel as `ptype` and carry on
+#' with its remaining checks when that sentinel comes back.
 #'
 #' @param x,y The two weight vectors being combined, as passed to
 #'   `vec_ptype2()`.
 #' @param ptype The common type to return when the estimands agree. Returned
-#'   exactly as supplied and never inspected, and evaluated only on that path.
+#'   exactly as supplied without being inspected, and evaluated only when the
+#'   estimands agree.
 #' @param on_downgrade A function of no arguments, called once when the
 #'   estimands differ. Its value is discarded; it exists so the caller can
 #'   signal a condition of its own choosing.
@@ -70,7 +72,7 @@
 #' ate <- new_causal_wts(c(1.2, 0.8), subclass = "my_wts", estimand = "ate")
 #' att <- new_causal_wts(c(1.0, 1.5), subclass = "my_wts", estimand = "att")
 #'
-#' # Matching estimands give back the prototype the caller built.
+#' # When the estimands match, the result is the prototype the caller built.
 #' causal_wts_ptype2(
 #'   ate,
 #'   ate,
@@ -78,7 +80,8 @@
 #'   on_downgrade = function() message("the estimands differ")
 #' )
 #'
-#' # Differing estimands run the callback and drop to a bare double.
+#' # When the estimands differ, the callback runs and the result is a bare
+#' # double.
 #' causal_wts_ptype2(
 #'   ate,
 #'   att,

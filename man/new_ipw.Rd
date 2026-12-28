@@ -53,19 +53,19 @@ or \code{"linearization"}.}
 
 \item{fit}{The fitted variance object, or \code{NULL} when the method has none.}
 
-\item{effects}{For \code{new_ipw()}, the presentation mode the result reports its
-effects in, either \code{"marginal"} or \code{"conditional"}; a method that names no
-mode reports marginal effects. For \code{as.data.frame()}, the reading to
-report: \code{NULL}, the default, reports the reading the result records, and
+\item{effects}{For \code{new_ipw()}, the reading the result presents its effects
+in, either \code{"marginal"} or \code{"conditional"}; a method that names no reading
+reports marginal effects. For \code{as.data.frame()}, the reading to report:
+\code{NULL}, the default, reports the reading the result presents, and
 any other value overrides it for the one call and leaves the result as it
 is. A reading the result does not support is refused with an error of class
 \code{causalgenerics_unsupported_reading}.}
 
 \item{readings}{The readings the result supports, one or both of
 \code{"marginal"} and \code{"conditional"}. The default is both, which is what every
-result supported before the field existed. A method whose analysis has no
-meaning under one of them names the other, and the mode the result records
-has to be one of the readings named.}
+result built with causalgenerics 0.1.0 supports. A method whose analysis
+has no meaning under one of them names the other, and the reading the
+result presents has to be one of the readings named.}
 
 \item{x}{An \code{ipw} object.}
 
@@ -94,19 +94,18 @@ standard error. Default is \code{0.95}.}
 \item{exponentiate}{If \code{TRUE}, move the estimates that are on a log scale to
 their natural scale. In the marginal reading those are the log risk ratio
 and the log odds ratio, and the two terms are relabeled \code{"rr"} and \code{"or"};
-in the conditional reading the outcome model's link settles it for the whole
-table, as the section above describes. The confidence bounds move with the
-estimates. Standard errors, statistics, and p-values remain on the log
-scale, and the \code{ipw_vcov} attribute is dropped rather than carried, since it
-describes the estimates on the scale they were estimated on. Default is
+in the conditional reading the outcome model's link settles it for the
+whole table, as described under Details. The confidence bounds move with
+the estimates. Standard errors, statistics, and p-values remain on the log
+scale, and the \code{ipw_vcov} attribute is dropped rather than carried, since
+it describes the estimates on the scale they were estimated on. Default is
 \code{FALSE}. Like every argument after \code{...}, it must be written by its full
 name. \code{exponentiate} came before the dots in causalgenerics 0.1.0, where it
 could be passed as the fourth positional argument or abbreviated, and calls
-such as \code{as.data.frame(x, NULL, FALSE, TRUE)} and
-\code{as.data.frame(x, exp = TRUE)} are now refused rather than ignored.}
+such as \code{as.data.frame(x, NULL, FALSE, TRUE)} and \code{as.data.frame(x, exp = TRUE)} are now refused rather than ignored.}
 
-\item{call}{The call to report a refusal against. A tidier that builds its
-table by calling this method passes the call a user wrote, so the refusal
+\item{call}{The call to report an error against. A tidier that builds its
+table by calling this method passes the call a user wrote, so the error
 names the function they typed rather than the delegation behind it. The
 default is the method's own call, which is what a direct call reports.}
 }
@@ -129,36 +128,36 @@ stored bounds were built at; without it, \code{confint()} and
 error at the level they are asked for. For a categorical exposure the
 data frame also has a \code{contrast} column, placed after \code{effect}, naming
 the non-reference level and reference level of each contrast. A frame
-stored against an earlier version of this contract names that column
-\code{comparison}. The older name is read as an alias for the canonical one
-wherever the column is read, so a result holding such a frame labels its
-rows and reports its table exactly as one holding a \code{contrast} column
-does. A method written now writes \code{contrast}. A result reported once per
-level of a grouping variable also has a \code{group} column, placed after the
-contrast column when one is present and after \code{effect} when the result
-names no contrasts, naming the subgroup each row was estimated in as a
-\code{"var = value"} string such as \code{"sex = 0"}. That column has one spelling
-and no alias. Both optional columns are absent rather than constant when
-the result reports one contrast or one group, since a column repeating a
-single value down the table would read as a contrast or a subgroup that
-was named. \code{group} must be character with no missing values; the
-constructor refuses anything else with an error of class
-\code{causalgenerics_invalid_argument_estimates}, and of the general class
-\code{causalgenerics_invalid_argument}, since a label pasted from such a column
-would relabel every row it keys without failing anywhere.}
+built for causalgenerics 0.1.0 names that column \code{comparison}. The older
+name is read as an alias for the canonical one wherever the column is
+read, so a result holding such a frame labels its rows and reports its
+table exactly as one holding a \code{contrast} column does. New methods should
+write \code{contrast}. A result reported once per level of a grouping variable
+also has a \code{group} column, placed after the contrast column when one is
+present and after \code{effect} when the result names no contrasts, naming the
+subgroup each row was estimated in as a \code{"var = value"} string such as
+\code{"sex = 0"}. That column has one spelling and no alias. Both optional
+columns are absent rather than constant when the result reports one
+contrast or one group, since a column repeating a single value down the
+table would read as a contrast or a subgroup that was named. \code{group} must
+be character with no missing values; the constructor refuses anything
+else with an error of class \code{causalgenerics_invalid_argument_estimates},
+and of the general class \code{causalgenerics_invalid_argument}, since a label
+pasted from such a column would relabel every row it identifies without
+failing anywhere.}
 \item{\code{se_method}}{The standard error method used, such as \code{"mestimation"}
 or \code{"linearization"}.}
 \item{\code{fit}}{The fitted object the variance estimator produced, or \code{NULL}.
 A method that stacks estimating equations records the M-estimator here;
-the linearization path has no such object and records \code{NULL}.}
-\item{\code{effects}}{The presentation mode, either \code{"marginal"} or
+a linearization variance has no such object and records \code{NULL}.}
+\item{\code{effects}}{The reading the result presents, either \code{"marginal"} or
 \code{"conditional"}. The marginal reading shows the causal contrast
 estimates and the conditional reading presents the outcome model's
-coefficient surface. See \code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}}.}
+coefficients. See \code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}}.}
 \item{\code{readings}}{The readings the result supports, one or both of
-\code{"marginal"} and \code{"conditional"}, and always including the mode above. A
-result stored before the field existed carries fewer components and is
-read as supporting both readings.}
+\code{"marginal"} and \code{"conditional"}, and always including the reading in
+\code{effects}. A result built with causalgenerics 0.1.0 has six components
+rather than eight and is treated as supporting both readings.}
 }
 
 \code{print()} returns its input invisibly. \code{as.data.frame()} returns a plain
@@ -177,42 +176,43 @@ supplying labels that mean something, since an empty string passes the
 checks.
 }
 \details{
-The result layer is shared so that an IPW estimate reads the same way
+The result class is shared so that an IPW estimate reads the same way
 whichever package produced it. A package supplying an \code{ipw()} method builds
-its return here and inherits the \code{print()} and \code{as.data.frame()} methods
-registered against the class rather than writing its own. Two packages each
+its return value with \code{new_ipw()} and inherits the \code{print()} and
+\code{as.data.frame()} methods registered against the class rather than writing
+its own. Two packages each
 defining \code{print.ipw()} would collide in the shared S3 method table, which is
 the situation this package exists to prevent.
 
-The component names and their order are part of the contract, since a caller
-may read a component by name or by position. \code{fit} is present on every
-path, including the ones that have no fitted variance object to report, and
-\code{effects} and \code{readings} are present whether or not the method that built the
-result named a mode or a set of readings.
+The component names and their order are fixed, since a caller may read a
+component by name or by position. \code{fit} is always present, even for a method
+with no fitted variance object, and \code{effects} and \code{readings} are present
+whether or not the method that built the result named a reading or a set of
+readings.
 
 \code{print()} writes the estimand and the call of each component model, then the
-table of the surface the result's presentation mode names. The section below
-describes the two modes and what each one tabulates.
+table of the reading the result presents. The section below describes the
+two readings and what each one tabulates.
 
 \code{as.data.frame()} reports the result as a tidier-shaped table rather than as
 a copy of the \code{estimates} component. In the marginal reading its columns are
 \code{term}, then \code{contrast} when the result names contrasts, then \code{group} when it
 names subgroups, then \code{estimate}, \code{std.error}, \code{statistic}, and \code{p.value}.
 Those are the names the tidier convention uses, so a fitting package's
-\code{tidy()} method is this table read as a tibble and nothing more. The
+\code{tidy()} method can return this table as a tibble and do nothing else. The
 \code{estimates} component itself is unchanged by any of what follows.
 
 The conditional reading reports the outcome model's coefficients under those
 same headings, one row per coefficient, with \code{term} naming the coefficient
 and \code{std.error} the standard error the corrected covariance implies. It names
-no contrasts and no subgroups: those key the rows of the effects table, and a
-coefficient is named by itself. It is the table
+no contrasts and no subgroups: those identify the rows of the effects table,
+and a coefficient is named by itself. It is the table
 \code{\link[=ipw-pooled-methods]{as.data.frame()}} reports for a pooled result in the
 same reading, without the \code{df} column a pooled result has and an unpooled one
 does not.
 
-A result whose outcome model carries no corrected block has no such standard
-error to report, and the reading is refused with an error of class
+A result whose outcome model carries no corrected covariance has no such
+standard error to report, and the reading is refused with an error of class
 \code{causalgenerics_no_conditional_vcov} rather than reported from the standard
 errors the model computed for itself. That is where the table parts company
 with \code{print()}, which writes those coefficients under a note saying that no
@@ -227,26 +227,27 @@ read as part of the table rather than as the level the two bounds beside it
 were built at. The bounds \code{estimates} stores are returned when every row of
 the frame records the level asked for. They need not be the normal pair: a
 bootstrap or profile interval is asymmetric about the estimate, and even a
-normal one rounded on its way into the frame is not the number recomputing
-gives. At any other level, and for a frame whose rows disagree about the
-level or record none, the bounds are the normal approximation built from the
-estimate and its standard error. The conditional reading has no stored pair
-to prefer, since the bounds the frame holds belong to the effects the other
-reading reports, so its bounds are the normal approximation at every level.
+normal interval that was rounded before it was stored differs from one
+recomputed now. At any other level, and for a frame whose rows disagree about
+the level or record none, the bounds are the normal approximation built from
+the estimate and its standard error. The conditional reading has no stored
+pair to prefer, since the bounds the frame holds belong to the effects the
+other reading reports, so its bounds are the normal approximation at every
+level.
 
 With \code{exponentiate = TRUE} the \code{log(rr)} and \code{log(or)} rows of the marginal
 table move to their natural scale, exponentiating the point estimate and the
 confidence bounds and relabeling the two terms \code{"rr"} and \code{"or"}. Standard
-errors, statistics, and p-values stay on the log scale, where the inference is
-done, and the interval is settled before the scale is: bounds recomputed at
-another level are built on the log scale and exponentiated afterwards. The
-covariance described below travels on the returned table under the same
-\code{ipw_vcov} attribute while the rows are on the scale they were estimated on,
-and is dropped when \code{exponentiate = TRUE}, since a matrix left attached there
-would describe neither the table it sits on nor anything else.
+errors, statistics, and p-values stay on the log scale, where the inference
+is done, and the interval is computed before the transformation: bounds
+recomputed at another level are built on the log scale and then
+exponentiated. The covariance described below is attached to the returned
+table under the same \code{ipw_vcov} attribute, except when \code{exponentiate = TRUE},
+since it describes the log-scale estimates rather than the exponentiated ones
+in the table.
 
-A conditional table has no rows labeled as ratios to pick out, so the link the
-outcome model was fitted with settles the question for the whole table: a
+A conditional table has no rows labeled as ratios to pick out, so the link
+the outcome model was fitted with settles the question for the whole table: a
 \code{logit} link puts every coefficient on the log odds scale and a \code{log} link
 puts every coefficient on the scale of the log of the conditional mean, and
 an exponential undoes both. Exponentiated, a coefficient on a single
@@ -254,75 +255,75 @@ predictor is an odds ratio under a \code{logit} link and a ratio of means under 
 \code{log} link, which is a risk ratio for a binary outcome and a rate ratio for a
 count. A product (interaction) term exponentiates to a ratio of two such
 ratios, and the intercept to the odds, or the mean, at the reference values
-of the predictors. Every estimate moves and no term is
-relabeled, since a coefficient name names the term rather than the scale its
-estimate is reported on. Every other link raises an error of class
+of the predictors. Every estimate moves and no term is relabeled, since a
+coefficient name names the term rather than the scale its estimate is
+reported on. Every other link raises an error of class
 \code{causalgenerics_exponentiate_link}, and of the classes
 \code{causalgenerics_invalid_argument_exponentiate} and
 \code{causalgenerics_invalid_argument}, rather than exponentiating coefficients
-that describe nothing once exponentiated. That is the rule
-\code{\link[=ipw-pooled-methods]{as.data.frame()}} keeps for a pooled result, in the same
-words.
+that describe nothing once exponentiated. The same rule applies to a pooled
+result; see \code{\link[=ipw-pooled-methods]{as.data.frame()}}.
 }
 \section{The effect labels}{
 Every row of \code{estimates} has a label, and it is the label rather than the
 position that \code{print()} writes down the side of its table and that
 \code{\link[=ipw-accessors]{coef()}}, \code{\link[=ipw-accessors]{vcov()}}, and
-\code{\link[=ipw-accessors]{confint()}} name their results with. The label is the
-columns that name a row, pasted together in the order they appear in the
-frame's contract: the \code{effect} column, then \code{contrast} when the result names
-contrasts, then \code{group} when it names subgroups. A binary exposure estimated
+\code{\link[=ipw-accessors]{confint()}} name their results with. The label pastes
+together the columns that name a row, in this order: the \code{effect} column,
+then \code{contrast} when the result names contrasts, then \code{group} when it names
+subgroups. A binary exposure estimated
 for the whole sample is labeled \code{"rd"}, a categorical one \code{"rd b vs a"}, and
-one reported by subgroup \code{"rd b vs a sex = 0"}. A categorical exposure repeats
-each effect measure across its contrasts and a subgroup analysis repeats each
-one across its groups, so \code{effect} alone would name several rows the same
-thing.
+one reported by subgroup \code{"rd b vs a sex = 0"}. A categorical exposure
+repeats each effect measure across its contrasts and a subgroup analysis
+repeats each one across its groups, so \code{effect} alone would name several rows
+the same thing.
 }
 
-\section{The presentation mode}{
+\section{The marginal and conditional readings}{
 A result reports its effects in one of two readings, recorded in the
 \code{effects} field. The \code{"marginal"} reading shows the causal contrast
 estimates the method targeted; the \code{"conditional"} reading presents the
-outcome model's coefficient surface. The field says which one the result
-presents, and \code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} are how a caller moves a
-result between them.
+outcome model's coefficients. The field says which one the result presents,
+and \code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} are how a caller moves a result
+between them.
 
-Which readings a result can present at all is the separate fact the
-\code{readings} field records. Both surfaces exist on most results and not on all
-of them: an exposure entering the outcome model through several columns has
-no single coefficient to read as the conditional effect, and a package that
-builds such a result records the reading it can answer for. A result records
-both unless the method that built it said otherwise, and the mode it records
-has to be one of them, so a result never presents a reading it does not
-support. Asking one for the reading it does not support raises an error of
-class \code{causalgenerics_unsupported_reading}, whether it is asked through the
-mode generics, through \code{\link[=ipw-accessors]{coef()}},
+The \code{readings} field records which readings a result can present at all.
+Most results support both, but not all: an exposure that enters the outcome
+model through several columns has no single coefficient to read as the
+conditional effect, so a package that builds such a result records only the
+reading it supports. A result records both unless the method that built it
+said otherwise, and the reading it presents has to be one of them, so a
+result never presents a reading it does not support. Asking one for the
+reading it does not support raises an error of class
+\code{causalgenerics_unsupported_reading}, whether it is asked through
+\code{\link[=as_marginal]{as_marginal()}} or \code{\link[=as_conditional]{as_conditional()}}, through \code{\link[=ipw-accessors]{coef()}},
 \code{\link[=ipw-accessors]{vcov()}}, or \code{\link[=ipw-accessors]{confint()}}, or through the
-\code{effects} argument of \code{as.data.frame()}. A result stored before the field
-existed records no set and is read as supporting both.
+\code{effects} argument of \code{as.data.frame()}. A result built with causalgenerics
+0.1.0 has no \code{readings} field and is treated as supporting both.
 
-A printed result names its mode twice, since the two readings are different
-tables of different numbers: once on an \verb{Effects:} line beside the estimand,
-and once in the heading of the table itself. The marginal reading tabulates
-the effect estimates the result stores, under \verb{Marginal estimates:}. The
-conditional reading tabulates the outcome model's coefficients, under
-\verb{Conditional estimates (outcome model):}, with the standard errors implied by
-the corrected covariance a fitting package attaches through \code{\link[=new_ipw_model]{new_ipw_model()}}.
-Which coefficient each entry of that block belongs to is what its labels say
-rather than its row order, so a block attached in another order still prints
-each standard error beside the coefficient it belongs to.
+A printed result names its reading twice, since the two readings are
+different tables of different numbers: once on an \verb{Effects:} line beside the
+estimand, and once in the heading of the table itself. The marginal reading
+tabulates the effect estimates the result stores, under \verb{Marginal estimates:}. The conditional reading tabulates the outcome model's
+coefficients, under \verb{Conditional estimates (outcome model):}, with the
+standard errors implied by the corrected covariance a fitting package
+attaches through \code{\link[=new_ipw_model]{new_ipw_model()}}. Each entry of the covariance is matched
+to its coefficient by its dimnames, not by its row order, so a matrix
+attached in another order still prints each standard error beside the right
+coefficient.
 
-An outcome model a fitting package never wrapped is still printed: the
+An outcome model that a fitting package did not wrap is still printed: the
 coefficients are written on their own, followed by a note saying that no
 covariance from the joint estimation is recorded, rather than beside the
 standard errors the model computed for itself. An outcome model that carries
 the \code{\link[=new_ipw_model]{new_ipw_model()}} class with no covariance behind it is refused instead,
-with an error of class \code{causalgenerics_no_vcov_ipw_model}, and one whose block
-cannot be paired with its coefficients with an error of class
-\code{causalgenerics_conditional_vcov_mismatch}. The note answers a package that
-has not adopted the contract by telling the reader to wrap the model, and that
-advice has already been taken in both of those cases: the object is what is
-wrong, not the package that produced it.
+with an error of class \code{causalgenerics_no_vcov_ipw_model}, and one whose
+covariance cannot be matched to its coefficients with an error of class
+\code{causalgenerics_conditional_vcov_mismatch}. The note tells the reader that
+the model needs to be wrapped with \code{\link[=new_ipw_model]{new_ipw_model()}}, which is the fix when a
+fitting package has not yet adopted it. In both of those cases the model is
+already wrapped, so the problem is the object itself, not the package that
+produced it.
 
 An outcome model that reports no coefficients has no rows to tabulate under
 that heading, and the printed form says so in place of the table.
@@ -335,9 +336,9 @@ is a square numeric matrix whose row order is the row order of \code{estimates}
 and whose dimnames on both margins are the effect labels above.
 \code{\link[=ipw-accessors]{vcov()}} reads that attribute and raises an error when it is
 absent, so a method that has no covariance to report attaches none rather
-than a substitute: the standard errors in \code{estimates} give the diagonal of the
-matrix and say nothing about the off-diagonal entries, which are not zero for
-effects estimated from the same weighted means.
+than a substitute: the standard errors in \code{estimates} give the diagonal of
+the matrix and say nothing about the off-diagonal entries, which are not zero
+for effects estimated from the same weighted means.
 }
 
 \examples{
@@ -350,10 +351,11 @@ dat <- data.frame(
 wt_mod <- glm(z ~ x, family = binomial(), data = dat)
 ps <- fitted(wt_mod)
 wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
-outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights =
+wts)
 
-# Written out literally, in the shape the return contract documents. These
-# stand in for what an `ipw()` method would compute from the models below.
+# Written out literally, in the shape documented under Value. These stand in
+# for what an `ipw()` method would compute from the models above.
 estimates <- data.frame(
   effect = c("rd", "log(rr)", "log(or)"),
   estimate = c(0.199882, 0.560414, 0.878313),
@@ -398,5 +400,5 @@ try(as.data.frame(marginal_only, effects = "conditional"))
 }
 \seealso{
 \code{\link[=ipw]{ipw()}}, the generic these results come from, and \code{\link[=as_marginal]{as_marginal()}}
-and \code{\link[=as_conditional]{as_conditional()}} for the presentation mode.
+and \code{\link[=as_conditional]{as_conditional()}} for the two readings.
 }

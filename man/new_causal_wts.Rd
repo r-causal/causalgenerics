@@ -53,14 +53,15 @@ reads it through the generic. A field passed as \code{NULL} leaves its attribute
 absent rather than recording a \code{NULL}, which is what lets a concrete
 constructor default its metadata to \code{NULL} and pass it straight through.
 
-The abstract layer reaches well past construction. A concrete class inherits
-the metadata accessors \code{\link[=is_causal_wt]{is_causal_wt()}}, \code{\link[=estimand]{estimand()}}, and \code{\link[=estimand<-]{estimand<-()}},
-and it inherits every read-only operation that names no metadata field and so
-gives the answer the underlying double would: \code{vec_math()}, the \code{Summary}
-group generic, \code{min()}, \code{max()}, \code{range()}, \code{median()}, \code{quantile()},
-\code{summary()}, \code{anyDuplicated()}, \code{diff()}, \code{[}, and the six comparison
-operators. \code{\link[=ess]{ess()}} arrives as well, through a default that computes the Kish
-effective sample size for any numeric vector.
+A concrete class gets much more from the abstract class than its
+constructor. It inherits the metadata accessors \code{\link[=is_causal_wt]{is_causal_wt()}},
+\code{\link[=estimand]{estimand()}}, and \code{\link[=estimand<-]{estimand<-()}}, and it inherits every read-only operation
+that names no metadata field and so gives the answer the underlying double
+would: \code{vec_math()}, the \code{Summary} group generic, \code{min()}, \code{max()},
+\code{range()}, \code{median()}, \code{quantile()}, \code{summary()}, \code{anyDuplicated()},
+\code{diff()}, \code{[}, and the six comparison operators. It also gets \code{\link[=ess]{ess()}}, whose
+default method computes the Kish effective sample size for any numeric
+vector.
 
 A concrete class inherits these methods and ordinarily should not redefine
 them. A method registered on the subclass takes precedence over the shared
@@ -77,8 +78,9 @@ What a concrete class does still own is its \code{vec_ptype2()}, \code{vec_cast(
 methods, for three distinct reasons.
 
 \code{vec_ptype2()} and \code{vec_cast()} cannot be inherited at all. vctrs resolves
-them through \code{s3_method_specific()}, which keys on \code{class(x)[[1]]} and never
-walks the rest of the class vector, so a \code{causal_wts} method is never found.
+them through \code{s3_method_specific()}, which keys on \code{class(x)[[1]]} and does
+not look at the rest of the class vector, so a \code{causal_wts} method is never
+found.
 
 \code{vec_ptype_abbr()} and \code{vec_ptype_full()} are likewise not reached from the
 abstract class. A concrete class that omits either one falls back to the vctrs
@@ -89,7 +91,7 @@ still have to be written for the concrete class, because they reconcile
 metadata that this package knows nothing about. An abstract \code{vec_restore()}
 that copies attributes wholesale errors on named weights and re-attaches
 index-typed metadata at the wrong length after slicing, and an abstract
-\code{vec_arith()} would silently legalize arithmetic between two different
+\code{vec_arith()} would silently allow arithmetic between two different
 concrete weight classes.
 }
 \examples{

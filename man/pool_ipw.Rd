@@ -15,15 +15,16 @@ between-imputation variance is estimated from the spread across them.}
 name. Passing anything through them is an error.}
 
 \item{effects}{The reading the pooled result presents, either \code{"marginal"} or
-\code{"conditional"}. \code{NULL}, the default, presents the reading the results
-record. Both readings are pooled whenever both can be, so this says which
+\code{"conditional"}. \code{NULL}, the default, uses the reading the results
+present. Both readings are pooled whenever both can be, so this says which
 one the result reports and which one it stores beside it. The marginal
 reading pools the causal contrast estimates; the conditional reading pools
 the outcome models' coefficients, with the standard errors implied by the
 corrected covariance each one carries.}
 
 \item{dfcom}{The complete-data degrees of freedom. \code{NULL}, the default, reads
-them off the results as the section above describes.}
+them off the results, as described in the section "The complete-data
+degrees of freedom".}
 
 \item{conf_level}{The level the pooled bounds report. \code{NULL}, the default,
 resolves the level for each reading separately. The marginal reading uses
@@ -50,11 +51,11 @@ frame as the \code{ipw_vcov} attribute, with the effect labels as dimnames on
 both margins; when any of them carried none, no attribute is attached,
 since a matrix built from a subset of the imputations would sit beside
 estimates built from all of them.}
-\item{\code{pooling}}{A data frame keyed by the same columns that name a row of
-the frame above, holding \code{ubar} (the within-imputation variance), \code{b} (the
-between-imputation variance), \code{riv} (the relative increase in variance),
-\code{lambda} (the proportion of the total variance due to missingness), and
-\code{fmi} (the fraction of missing information).}
+\item{\code{pooling}}{A data frame whose rows are identified by the same columns
+that name a row of the frame above, holding \code{ubar} (the within-imputation
+variance), \code{b} (the between-imputation variance), \code{riv} (the relative
+increase in variance), \code{lambda} (the proportion of the total variance due
+to missingness), and \code{fmi} (the fraction of missing information).}
 \item{\code{se_method}}{The standard error method every pooled result used.}
 \item{\code{effects}}{The reading that was pooled, either \code{"marginal"} or
 \code{"conditional"}.}
@@ -68,12 +69,12 @@ conditional reading reports.}
 \item{\code{alternate}}{The reading the result does not present, in one of two
 shapes. When that reading was pooled it is a list of \code{effects}, naming
 which reading it is, and \code{estimates} and \code{pooling}, the two frames
-described above built for it and built the same way, the pooled covariance
-on the estimates frame included. When it could not be pooled it is a list
-of \code{effects} and \code{reason}, the message of the refusal that reading raised.
-\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} read this component to move the
-result between the two readings, and the accessors that take an \code{effects}
-argument read it the same way.}
+described above built for it and built the same way, the pooled
+covariance on the estimates frame included. When it could not be pooled
+it is a list of \code{effects} and \code{reason}, the message of the error that
+reading raised. \code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} read this
+component to move the result between the two readings, and the accessors
+that take an \code{effects} argument read it the same way.}
 }
 }
 \description{
@@ -104,36 +105,34 @@ rather than to the normal.
 
 \code{mice} is not a dependency, and nothing here is imported from it. A \code{mira} is
 recognized by its class, and \code{pool_ipw()} uses only its \code{analyses} component,
-so a package that produces one by another route is answered the same way.
+so a \code{mira} produced by another package is handled the same way.
 }
 \section{The two readings}{
 Both readings of the results are pooled from one call whenever both can be
 pooled. \code{effects} says which of them the returned result presents, and the
 other is stored whole under \code{alternate}, so a caller moves a pooled result
 between the two afterwards with \code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} rather
-than pooling again. Which reading was named therefore decides which pair of
-frames is the active one rather than what was computed at all: pooling one
-reading and moving to the other gives the frames pooling the other directly
-gives.
+than pooling again. Naming a reading only chooses which pair of frames the
+result presents; it does not change what is computed. Pooling one reading and
+then switching to the other gives the same frames as pooling the other
+directly.
 
-The reading the call names is pooled first and is not guarded, so a set that
-cannot be pooled on it is refused as it always was. The other reading is
-pooled under a guard, since a set that cannot be pooled on it is a result with
-one reading rather than a failed pooling: nothing about the reading the caller
-asked for is wrong. \code{alternate} then records that reading and the refusal it
-raised, and asking the result for it later raises that refusal in the words it
-used. The commonest case is a set of results whose outcome models carry no
-corrected covariance, which is what the conditional reading is pooled from.
+An error while pooling the reading the call names stops the call. An error
+while pooling the other reading does not, since the set still has one valid
+reading and nothing is wrong with the one the caller asked for: \code{alternate}
+records that reading and the error it raised, and asking the result for it
+later raises the same error with the same message. The most common case is a
+set of results whose outcome models carry no corrected covariance, which the
+conditional reading is pooled from.
 
-The readings the results declare are read before either surface is, so a set
-whose results support one reading pools that one and no other. Naming the
-reading they do not support refuses the call with an error of class
+The readings each result supports are checked before anything is pooled, so
+a set whose results support one reading pools only that one. Naming the
+reading they do not support is an error of class
 \code{causalgenerics_unsupported_reading_marginal} or
-\code{causalgenerics_unsupported_reading_conditional}, in the words a result raises
-when the same reading is asked of it directly and a sentence saying which
-result of the set that was, since what the caller asked for is a reading of
-the analysis rather than a way of pooling it. Leaving \code{effects} at \code{NULL}
-pools the reading the results record and puts that same refusal on
+\code{causalgenerics_unsupported_reading_conditional}. Its message is the one a
+single result gives when asked for that reading, followed by a sentence
+saying which result of the set it was. Leaving \code{effects} at \code{NULL} pools the
+reading the results present and puts that same error on
 \code{alternate} as the reason the other reading has no frames, so
 \code{\link[=as_marginal]{as_marginal()}} or \code{\link[=as_conditional]{as_conditional()}} on the pooled result afterwards raises
 an error of class \code{causalgenerics_pool_missing_surface_marginal} or
@@ -141,7 +140,7 @@ an error of class \code{causalgenerics_pool_missing_surface_marginal} or
 has to support the reading being pooled, since the pooled estimate of an
 effect is an average over all of them, so a set where one result alone lacks
 it is refused for that result. The caller has to go back to that one result,
-so the refusal names its position in \code{fits} in a sentence of its own and
+so the error names its position in \code{fits} in a sentence of its own and
 carries the position under \code{position}.
 
 The components describing the analyses rather than a reading of them are
@@ -155,16 +154,15 @@ what either reading reports.
 The pooled estimate of an effect is an average of the per-imputation ones, so
 the results have to be estimating the same things the same way. The results
 must agree about their \code{estimand}, their \code{se_method}, and the link their
-outcome models were fitted with. They must also agree about the presentation
-mode they record, unless \code{effects} is supplied; about the effects they report
-in the reading being pooled; and about the confidence level they store for
-that reading, unless \code{conf_level} is supplied. The paragraphs below give the
+outcome models were fitted with. They must also agree about the reading they
+present, unless \code{effects} is supplied; about the effects they report in the
+reading being pooled; and about the confidence level they store for that
+reading, unless \code{conf_level} is supplied. The paragraphs below give the
 detail. A set that breaks one of these requirements is refused with an error
-of class
-\code{causalgenerics_pool_mismatch}, and of a second class naming which of those
-it was: \code{causalgenerics_pool_mismatch_estimand},
+of class \code{causalgenerics_pool_mismatch}, and of a second class naming which
+of those it was: \code{causalgenerics_pool_mismatch_estimand},
 \code{causalgenerics_pool_mismatch_se_method},
-\code{causalgenerics_pool_mismatch_effects} for the presentation mode,
+\code{causalgenerics_pool_mismatch_effects} for the reading presented,
 \code{causalgenerics_pool_mismatch_labels} for the effects reported,
 \code{causalgenerics_pool_mismatch_conf_level}, or
 \code{causalgenerics_pool_mismatch_outcome_link}. The field the results disagree
@@ -173,8 +171,8 @@ about travels on the condition under \code{field}, and the differing values unde
 
 Those requirements are not all of one kind. The estimand, the standard error
 method, and the outcome model link describe the results rather than a reading
-of them, and so does the presentation mode when \code{effects} leaves it to be
-read; a disagreement about any of those refuses the call. Which effects a
+of them, and so does the reading they present when \code{effects} is \code{NULL}; a
+disagreement about any of those refuses the call. Which effects a
 result reports and what level it reported them at are properties of one
 reading of it, and those requirements bind the reading being pooled: a
 disagreement confined to the reading the call did not name is recorded on
@@ -189,15 +187,15 @@ averaged with the \verb{c vs a} rows of the other.
 A label carries the subgroup a row was estimated in along with the effect and
 the contrast, so a set whose results report different subgroups, or the same
 subgroups in different orders, disagrees about its labels and is refused
-through that requirement rather than through one of its own. A subgroup
-observed in one imputation and not in another is the case this answers: there
-is no row to average the missing one with, and pooling by position would
-combine two subgroups that answer different questions.
+through that requirement rather than through one of its own. This rule is for
+a subgroup observed in one imputation and not in another: there is no row to
+average the missing one with, and pooling by position would combine two
+subgroups that answer different questions.
 
 Two of those agreements are only required when the argument that would settle
-the question is left at \code{NULL}. Naming \code{effects} says which surface to pool
-and the stored mode is not read at all; naming \code{conf_level} says what the
-bounds report and the stored level is not read at all.
+the question is left at \code{NULL}. Naming \code{effects} says which reading to pool,
+and the reading the results present is not read at all; naming \code{conf_level}
+says what the bounds report, and the stored level is not read at all.
 }
 
 \section{The complete-data degrees of freedom}{
@@ -218,11 +216,11 @@ nothing are passed over rather than making the minimum missing. Wherever the
 count comes from it is at least 1, since the adjustment has nothing to work
 with at zero.
 
-When nothing reports a count, \code{pool_ipw()} assumes an infinite value,
-setting \code{dfcom} to \code{Inf}, and issues a warning of class
-\code{causalgenerics_pool_large_sample}. That is the large-sample assumption, and
-it gives the largest degrees of freedom, and so the narrowest intervals, the
-adjustment can produce, which is why it is announced.
+When nothing reports a count, \code{pool_ipw()} sets \code{dfcom} to \code{Inf}, the
+large-sample assumption, and issues a warning of class
+\code{causalgenerics_pool_large_sample}. It warns because \code{Inf} gives the largest
+degrees of freedom, and so the narrowest intervals, the adjustment can
+produce.
 }
 
 \section{The scale the effects are pooled on}{
@@ -251,9 +249,8 @@ imputed <- lapply(1:3, function(i) {
 })
 
 # The estimates each analysis produced, written out literally in the shape
-# the `ipw()` return contract documents. What is being shown is the pooling,
-# so these stand in for what a method would compute from the models beside
-# them.
+# `new_ipw()` documents. The example is about the pooling, so these stand in
+# for what a method would compute from the models built below.
 estimate <- list(c(0.20, 0.55), c(0.30, 0.60), c(0.40, 0.65))
 std_err <- list(c(0.10, 0.25), c(0.20, 0.30), c(0.30, 0.35))
 
@@ -304,7 +301,7 @@ pooled$pooling[c("effect", "ubar", "b", "fmi")]
 # The complete-data count the adjustment used, read off the outcome models.
 pooled$dfcom
 
-# Naming one settles it directly, and the pooled degrees of freedom move.
+# Naming one settles it directly, and the pooled degrees of freedom change.
 pool_ipw(fits, dfcom = 500)$estimates$df
 
 # The ratio effect stays on the log scale it was estimated on.

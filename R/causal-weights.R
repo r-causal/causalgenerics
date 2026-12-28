@@ -17,10 +17,10 @@
 #' package also provides `estimand()` methods for the [`ipw`][new_ipw()] and
 #' [`ipw_pooled`][pool_ipw()] results, and deliberately no `estimand<-()`
 #' method for either, since relabeling an estimate is not recomputing it.
-#' `is_causal_wt()` defaults to `FALSE` so that any object that is not a
-#' recognized causal weight vector reports as much; `estimand()` and
-#' `estimand<-()` have no meaningful default and signal an error when no method
-#' is registered for the object.
+#' `is_causal_wt()` returns `FALSE` by default, for any object that is not a
+#' recognized causal weight vector; `estimand()` and `estimand<-()` have no
+#' meaningful default and signal an error when no method is registered for the
+#' object.
 #'
 #' @param x An object to inspect or modify. These generics dispatch on this
 #'   argument.
@@ -34,9 +34,9 @@
 #'
 #' @seealso [new_causal_wts()] for the class these generics have methods for,
 #'   and the `propensity` package for concrete weight classes. [ipw()] estimates
-#'   an effect from a set of weights, and the result it returns answers
-#'   `estimand()` with the estimand those weights targeted, so the same accessor
-#'   reads the weights and the estimate made from them.
+#'   an effect from a set of weights, and `estimand()` on the result it returns
+#'   gives the estimand those weights targeted, so the same accessor works on
+#'   the weights and on the estimate made from them.
 #'
 #' @examples
 #' wts <- new_causal_wts(
@@ -53,8 +53,8 @@
 #' estimand(wts) <- "att"
 #' estimand(wts)
 #'
-#' # An object that is not a causal weight vector reports `FALSE` rather than
-#' # erroring.
+#' # `is_causal_wt()` returns `FALSE` for an object that is not a causal weight
+#' # vector, rather than an error.
 #' is_causal_wt(1:3)
 #'
 #' # `estimand()` has no meaningful default, so it errors instead.

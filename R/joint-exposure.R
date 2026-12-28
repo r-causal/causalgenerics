@@ -23,7 +23,7 @@
 #' treatments together differs from what their separate effects imply, on a
 #' scale the analysis chooses. Crossing the treatments defines the cells those
 #' contrasts are built from and does not itself estimate interaction. The
-#' packages that implement [ipw()] methods develop the distinction, in the
+#' packages that implement [ipw()] methods act on the distinction, in the
 #' weights they fit and in the effects they report. What is settled here is the
 #' declaration all of them read.
 #'
@@ -46,25 +46,26 @@
 #' data. A cell nobody falls in leaves every contrast involving that cell with
 #' no observations to estimate it from, whether the cell is empty because of
 #' the sample or because that combination never occurs in the population, and
-#' an empty cell may indicate limited overlap. Construction refuses it, as it
-#' refuses a component that takes fewer than two observed values and a
+#' an empty cell may indicate limited overlap. `joint_exposure()` refuses it, as
+#' it refuses a component that takes fewer than two observed values and a
 #' component with a missing value.
 #'
 #' The two components must also be named distinctly. The names are what tell the
 #' treatments apart in the cells, so one name used twice would label every cell
 #' with the same variable on either side of it and leave nothing downstream able
-#' to tell which component a cell varies. Construction refuses that as well.
+#' to tell which component a cell varies. `joint_exposure()` refuses that as
+#' well.
 #'
 #' Each refusal this package raises at construction is an error of the general
 #' class `causalgenerics_invalid_joint_exposure` alongside a specific class
-#' naming the fault: `causalgenerics_joint_exposure_two_components` for a call that
-#' does not pass exactly two components,
+#' naming the fault: `causalgenerics_joint_exposure_two_components` for a call
+#' that does not pass exactly two components,
 #' `causalgenerics_joint_exposure_unnamed_component` for a component without a
 #' name, `causalgenerics_joint_exposure_shared_name` for two components under
 #' one name, `causalgenerics_joint_exposure_missing_value` for a missing value,
-#' `causalgenerics_joint_exposure_constant_component` for a component that never
-#' varies, and `causalgenerics_joint_exposure_empty_cell` for an empty cell.
-#' Components that cannot be recycled to a common length are refused by
+#' `causalgenerics_joint_exposure_constant_component` for a component that takes
+#' only one value, and `causalgenerics_joint_exposure_empty_cell` for an empty
+#' cell. Components that cannot be recycled to a common length are refused by
 #' `vctrs::vec_recycle_common()` with its own error.
 #'
 #' The declaration survives every operation that keeps the full set of cells,
@@ -97,9 +98,10 @@
 #'
 #' Two ways of combining escape all of that and give a bare factor without a
 #' word, because neither reaches a method this package can register.
-#' `unlist()` combines the underlying codes in base C code without dispatching
-#' at all, and `c()` dispatches on its first argument, so a combine that begins
-#' with a plain factor never reaches this class. Reach for `vctrs::vec_c()`
+#' `unlist()` builds a plain factor itself from each element's levels and
+#' labels, without calling `c()` or any combining method, and `c()` dispatches
+#' on its first argument, so a combine that begins with a plain factor does not
+#' reach this class. Reach for `vctrs::vec_c()`
 #' where either could apply.
 #'
 #' @param ... Exactly two named vectors, one per treatment, recycled to a common
@@ -129,8 +131,8 @@
 #' joint_components(x)
 #' joint_reference(x)
 #'
-#' # The formula machinery sees the factor it is, and reports every cell
-#' # against the reference one.
+#' # `model.matrix()` treats it as the factor it is, with a column for every
+#' # cell except the reference.
 #' colnames(model.matrix(~x, data.frame(x = x)))
 joint_exposure <- function(...) {
   components <- list(...)

@@ -36,14 +36,15 @@
 #' absent rather than recording a `NULL`, which is what lets a concrete
 #' constructor default its metadata to `NULL` and pass it straight through.
 #'
-#' The abstract layer reaches well past construction. A concrete class inherits
-#' the metadata accessors [is_causal_wt()], [estimand()], and [estimand<-()],
-#' and it inherits every read-only operation that names no metadata field and so
-#' gives the answer the underlying double would: `vec_math()`, the `Summary`
-#' group generic, `min()`, `max()`, `range()`, `median()`, `quantile()`,
-#' `summary()`, `anyDuplicated()`, `diff()`, `[`, and the six comparison
-#' operators. [ess()] arrives as well, through a default that computes the Kish
-#' effective sample size for any numeric vector.
+#' A concrete class gets much more from the abstract class than its
+#' constructor. It inherits the metadata accessors [is_causal_wt()],
+#' [estimand()], and [estimand<-()], and it inherits every read-only operation
+#' that names no metadata field and so gives the answer the underlying double
+#' would: `vec_math()`, the `Summary` group generic, `min()`, `max()`,
+#' `range()`, `median()`, `quantile()`, `summary()`, `anyDuplicated()`,
+#' `diff()`, `[`, and the six comparison operators. It also gets [ess()], whose
+#' default method computes the Kish effective sample size for any numeric
+#' vector.
 #'
 #' A concrete class inherits these methods and ordinarily should not redefine
 #' them. A method registered on the subclass takes precedence over the shared
@@ -60,8 +61,9 @@
 #' methods, for three distinct reasons.
 #'
 #' `vec_ptype2()` and `vec_cast()` cannot be inherited at all. vctrs resolves
-#' them through `s3_method_specific()`, which keys on `class(x)[[1]]` and never
-#' walks the rest of the class vector, so a `causal_wts` method is never found.
+#' them through `s3_method_specific()`, which keys on `class(x)[[1]]` and does
+#' not look at the rest of the class vector, so a `causal_wts` method is never
+#' found.
 #'
 #' `vec_ptype_abbr()` and `vec_ptype_full()` are likewise not reached from the
 #' abstract class. A concrete class that omits either one falls back to the vctrs
@@ -72,7 +74,7 @@
 #' metadata that this package knows nothing about. An abstract `vec_restore()`
 #' that copies attributes wholesale errors on named weights and re-attaches
 #' index-typed metadata at the wrong length after slicing, and an abstract
-#' `vec_arith()` would silently legalize arithmetic between two different
+#' `vec_arith()` would silently allow arithmetic between two different
 #' concrete weight classes.
 #'
 #' @param x A double vector of weights.

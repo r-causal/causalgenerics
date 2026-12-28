@@ -96,13 +96,13 @@ supplied.
 
 - `detect_exposure_type()` classifies an exposure as binary,
   categorical, or continuous, counting only observed values, so a
-  missing value is never read as a level of its own.
+  missing value is never counted as a level of its own.
 - `match_exposure_type()` resolves the type a caller declared against
   the types a function supports, detecting it when the caller asked for
   detection, and `check_forced_type()` refuses a declared type the data
-  cannot carry.
+  cannot support.
 - `observed_values()`, `has_two_levels()`, and `is_categorical()` are
-  the readings detection is built from.
+  the checks that detection is built from.
 - `joint_exposure()` crosses two discrete treatments into one
   categorical exposure with a level per combination.
   `is_joint_exposure()`, `joint_components()`, and `joint_reference()`

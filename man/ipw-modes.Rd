@@ -4,7 +4,7 @@
 \alias{ipw-modes}
 \alias{as_marginal}
 \alias{as_conditional}
-\title{The presentation mode of an inverse probability weighted result}
+\title{Marginal and conditional readings of an inverse probability weighted result}
 \usage{
 as_marginal(x, ...)
 
@@ -22,17 +22,16 @@ argument.}
 went in, the covariance attached to \code{estimates} and the set of readings the
 result supports included. A result that does not support the reading asked
 for raises an error rather than returning one. The methods on
-\code{ipw_pooled} exchange \code{estimates}, \code{pooling}, and the recorded mode with the
-reading stored under \code{alternate}, so the reading that was presented is what
-the returned result stores there, and the components shared by both readings
-come back as they went in. A pooled result that does not carry the reading
-asked for raises an error rather than returning one.
+\code{ipw_pooled} exchange \code{estimates}, \code{pooling}, and the recorded reading with
+the reading stored under \code{alternate}, so the reading that was presented is
+what the returned result stores there, and the components shared by both
+readings come back as they went in. A pooled result that does not carry the
+reading asked for raises an error rather than returning one.
 }
 \description{
-The two presentation modes of a result, defined for the class \code{\link[=new_ipw]{new_ipw()}}
-constructs and for the pooled results \code{\link[=pool_ipw]{pool_ipw()}} returns. This
-documentation also calls a mode a reading, after the \code{readings} field that
-records which modes a result supports.
+The two readings of a result, defined for the class \code{\link[=new_ipw]{new_ipw()}} constructs
+and for the pooled results \code{\link[=pool_ipw]{pool_ipw()}} returns. A reading is which set of
+estimates a result presents.
 \itemize{
 \item \code{as_marginal()} selects the estimated causal contrasts.
 \item \code{as_conditional()} selects the outcome model's coefficients.
@@ -41,30 +40,30 @@ records which modes a result supports.
 Both return a modified copy of the result without refitting either model.
 }
 \details{
-On an \code{ipw} result these generics set the \code{effects} field of the \code{\link[=new_ipw]{new_ipw()}}
-contract, after checking the \code{readings} field beside it, and compute nothing.
-They are the supported way to change the mode of a result: a caller writes
-\code{as_conditional(res)} rather than assigning to the field, and a mode the
+On an \code{ipw} result these generics set the \code{effects} field of a \code{\link[=new_ipw]{new_ipw()}}
+result, after checking the \code{readings} field beside it, and compute nothing.
+They are the supported way to change the reading of a result: a caller writes
+\code{as_conditional(res)} rather than assigning to the field, and a reading the
 result does not support is refused rather than recorded.
 
-Selecting a mode is not the same as having the inference it needs. The
+Selecting a reading is not the same as having the inference it needs. The
 marginal estimates carry their standard errors in the \code{estimates} frame. The
 conditional coefficients' standard errors, confidence intervals, and
 data-frame summary come from the corrected covariance a fitting package
 attaches with \code{\link[=new_ipw_model]{new_ipw_model()}}. On a result that supports the conditional
-mode and whose outcome model was never wrapped, the coefficients can still be
-selected and printed: \code{\link[=ipw-accessors]{vcov()}},
+reading and whose outcome model was not wrapped, the coefficients can still
+be selected and printed: \code{\link[=ipw-accessors]{vcov()}},
 \code{\link[=ipw-accessors]{confint()}}, and \code{as.data.frame()} raise an error of class
 \code{causalgenerics_no_conditional_vcov}, and \code{print()} shows the coefficients
 with a note in place of standard errors. An outcome model that carries the
-wrapper class with no covariance behind it, or a block that cannot be paired
-with its coefficients, is refused by \code{print()} as well, as \code{\link[=new_ipw]{new_ipw()}}
+wrapper class with no covariance behind it, or a covariance that cannot be
+matched to its coefficients, is refused by \code{print()} as well, as \code{\link[=new_ipw]{new_ipw()}}
 describes.
 
-A result supports both modes unless the package that built it said
-otherwise. On such a result neither method errors, selecting a mode twice
-gives what selecting it once gave, and a result taken to the other mode and
-back is the result that went in.
+A result supports both readings unless the package that built it said
+otherwise. On such a result neither method errors, selecting a reading twice
+gives what selecting it once gave, and a result taken to the other reading
+and back is the result that went in.
 
 A result that supports one reading is refused the other rather than moved to
 it. The \code{readings} field says which ones a result can present, and a fitting
@@ -73,47 +72,49 @@ ran. Asking for a reading outside that set raises an error of class
 \code{causalgenerics_unsupported_reading_marginal} or
 \code{causalgenerics_unsupported_reading_conditional}, and of the general class
 \code{causalgenerics_unsupported_reading}, which carries the reading asked for
-under \code{effects} and the set the result records under \code{readings}. The reading
-such a result does support is the no-op it is on a result carrying both.
+under \code{effects} and the set the result records under \code{readings}. Asking such
+a result for the reading it does support returns it unchanged, as it would
+for a result that supports both.
 
-A result built before the fields existed carries six or seven fields rather
-than eight, since the two were added one at a time. It reads as marginal
-where it records no mode, which is the mode every method produced then, and
-as supporting both readings where it records no set, which is what every
-result was assumed to support when none of them recorded otherwise.
+A result built with causalgenerics 0.1.0 has six fields rather than eight. It
+is treated as presenting the marginal reading, which is what every method
+produced then, and as supporting both readings.
 
 The generics live here for the reason \code{print()} does. Two packages each
 registering \code{as_conditional.ipw()} would collide in the shared S3 method
 table, and a caller writing against a result would then get the method of
-whichever package's namespace was loaded last rather than the contract.
+whichever package's namespace was loaded last rather than the method
+documented here.
 There is no marginal or conditional reading of an object that is not an IPW
 result, so the default method signals an error rather than inventing one.
 }
 \section{The readings a pooled result carries}{
 \code{\link[=pool_ipw]{pool_ipw()}} pools both readings of one set of results whenever it can
-compute both, and stores the one the call did not name whole, under the
-\code{alternate} component. The methods on \code{ipw_pooled} therefore swap which
-reading the result presents rather than setting a field: the pooled
-estimates, the pooling diagnostics, and the recorded mode move together, and
+compute both, and stores the complete pooled reading that the call did not
+name under the \code{alternate} component. The methods on \code{ipw_pooled} therefore
+swap which reading the result presents rather than setting a field: the
+pooled estimates, the pooling diagnostics, and the recorded reading move
+together, and
 the components that describe the pooled analyses rather than a reading of
 them stay where they are.
 
 Where both readings were pooled, the properties above hold. Asking a pooled
 result for the reading it already presents gives that result back, and a
 result taken out to the other reading and back is the result that went in.
-Totality is what these methods cannot keep. A reading the pooling could not
-compute is recorded as unavailable rather than computed, and asking for it
-raises an error of class \code{causalgenerics_pool_missing_surface_marginal} or
+Unlike the methods on \code{ipw}, these can fail even when the pooled results
+support both readings. A reading the pooling could not compute is recorded as
+unavailable, and asking for it raises an error of class
+\code{causalgenerics_pool_missing_surface_marginal} or
 \code{causalgenerics_pool_missing_surface_conditional}, and of the general class
 \code{causalgenerics_pool_missing_surface}. That condition carries the reading
-under \code{effects} and, under \code{reason}, the refusal that reading raised when it
+under \code{effects} and, under \code{reason}, the error that reading raised when it
 was pooled, which is the same wording the caller would have seen from
 \code{\link[=pool_ipw]{pool_ipw()}} had they asked for it there.
 
-A result pooled before both readings were kept records no alternate at all.
-Asking such a result for the other reading is refused with the same two
-classes and a \code{reason} of \code{NULL}, and the message says that pooling the
-results again gives a result carrying both.
+A pooled result with no \code{alternate} component, such as one assembled without
+\code{\link[=pool_ipw]{pool_ipw()}}, is refused with the same two classes and a \code{reason} of \code{NULL},
+and the message says that pooling the results again gives a result that
+carries both readings.
 }
 
 \examples{
@@ -126,9 +127,10 @@ dat <- data.frame(
 wt_mod <- glm(z ~ x, family = binomial(), data = dat)
 ps <- fitted(wt_mod)
 wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
-outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights =
+wts)
 
-# Written out literally, in the shape the `ipw()` return contract documents.
+# Written out literally, in the shape `new_ipw()` documents.
 estimates <- data.frame(
   effect = "rd",
   estimate = 0.199882,
@@ -149,7 +151,7 @@ res <- new_ipw(
   fit = NULL
 )
 
-# A method that names no mode reports marginal effects.
+# A result built without naming a reading presents the marginal one.
 res$effects
 
 as_conditional(res)$effects

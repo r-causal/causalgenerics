@@ -50,12 +50,13 @@ such as \code{\link[=data.frame]{data.frame()}} may pass, are ignored without be
 
 \item{effects}{The reading to report, either \code{"marginal"} or
 \code{"conditional"}. \code{NULL}, the default, reports the reading the result
-records; any other value overrides it for the one call and leaves the
+presents; any other value overrides it for the one call and leaves the
 result as it is. A reading the pooling could not compute is refused with an
-error of class \code{causalgenerics_pool_missing_surface}, which is where
-\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} refuse it, and a result pooled
-before both readings were kept refuses a request for the other reading with
-the same classes, having nothing recorded to report.}
+error of class \code{causalgenerics_pool_missing_surface}, the same error
+\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} raise. A pooled result with no
+\code{alternate} component, such as one assembled without \code{\link[=pool_ipw]{pool_ipw()}}, refuses
+a request for the other reading with the same classes, since it has
+nothing recorded to report.}
 
 \item{parm}{The rows to report an interval for, given either as the effect
 labels or as their positions. Missing means all of them.}
@@ -78,12 +79,13 @@ the rest of the table. Default is \code{FALSE}.}
 default, uses the level the result records.}
 
 \item{exponentiate}{If \code{TRUE}, move the estimates that are on a log scale to
-their natural scale, as the section above describes. Default is \code{FALSE}.
+their natural scale, as described in the section "Exponentiating". Default
+is \code{FALSE}.
 Like every argument after \code{...}, it must be written by its full name.}
 
-\item{call}{The call to report a refusal against. A tidier that builds its
+\item{call}{The call to report an error against. A tidier that builds its
 table by calling \code{as.data.frame()} passes the call a user wrote, so the
-refusal names the function they typed rather than the delegation behind it.
+error names the function they typed rather than the delegation behind it.
 The default is the method's own call, which is what a direct call reports.}
 }
 \value{
@@ -114,8 +116,8 @@ with \code{conf.low} and \code{conf.high} appended when they are asked for. The 
 covariance travels on it under the \code{ipw_vcov} attribute unless the table was
 exponentiated.
 
-\code{estimand()} returns the estimand the pooled results agreed on, which is the
-one the weights their estimates were computed under targeted.
+\code{estimand()} returns the estimand the pooled results agreed on: the estimand
+targeted by the weights their estimates were computed with.
 }
 \description{
 Methods for the \code{ipw_pooled} objects that \code{\link[=pool_ipw]{pool_ipw()}} returns.
@@ -134,7 +136,8 @@ was estimated from.
 These live here for the reason the \code{ipw} methods do. Two packages each
 registering \code{print.ipw_pooled()} would collide in the shared S3 method table,
 and a caller writing against a pooled result would then get the method of
-whichever package's namespace was loaded last rather than the contract.
+whichever package's namespace was loaded last rather than the method
+documented here.
 
 Everything they read is a field \code{\link[=pool_ipw]{pool_ipw()}} wrote. They recompute no
 pooling, so a result read back out of a saved file answers exactly as one
@@ -158,8 +161,9 @@ and \code{\link[=as_conditional]{as_conditional()}} are what change which readin
 The reading is settled before anything else the call asks for. \code{confint()}
 selects the rows \code{parm} names from the reading it was asked for, and
 \code{as.data.frame()} decides what \code{exponentiate = TRUE} moves and what it
-relabels from that reading too, so a conditional table is gated on the outcome
-model link whichever reading the result itself records. A reading the pooling
+relabels from that reading too, so whether a conditional table can be
+exponentiated depends on the outcome model link, whichever reading the result
+itself presents. A reading the pooling
 could not compute is refused rather than answered with the one the result
 holds, and a value naming neither reading raises an error of class
 \code{causalgenerics_invalid_argument_effects}, and of the general class
@@ -179,8 +183,8 @@ depends on how much of that effect's variance came from between the
 imputations, so two effects pooled from the same analyses ordinarily differ
 in them. \code{confint()} and \code{as.data.frame()} refer each row to t on its own
 count rather than to the normal or to a single count for the table; with few
-imputations those counts can be in single figures, where the difference is
-large.
+imputations those counts can be in the single digits, where the difference
+is large.
 
 There is deliberately no \code{df.residual()} method. Residual degrees of freedom
 are a property of one fit, and a pooled result has as many as it had
@@ -195,8 +199,8 @@ method and no field and gives \code{NULL}.
 every row of the frame records the level asked for, and rebuild every row
 otherwise. That is the rule both keep on an unpooled result, and it is a rule
 about the frame rather than about a row: a stored pair need not be the one
-recomputing gives, since it may have been rounded on its way into the frame,
-so a surface mixing stored limits with rebuilt ones would report two kinds of
+recomputing gives, since it may have been rounded before it was stored, so a
+table mixing stored limits with rebuilt ones would report two kinds of
 interval under one pair of column headings with nothing on it to say which is
 which.
 
@@ -213,12 +217,12 @@ it rebuilds the limits at \code{0.95} unless \code{level} is supplied, while
 On a marginal table \code{exponentiate = TRUE} means what it means for an unpooled
 result. The rows labeled \code{log(rr)} and \code{log(or)} are matched exactly, their
 estimate and their bounds move to the natural scale, and the two terms are
-relabeled \code{rr} and \code{or}. The interval is settled before the scale is, so a
-rebuilt bound is a t half width on the log scale added to an estimate on the
-log scale and exponentiated afterwards. The standard error, the statistic,
-and the p-value describe the log scale and stay there, and the \code{ipw_vcov}
-attribute is dropped rather than carried, since it would describe neither the
-table it sits on nor anything else.
+relabeled \code{rr} and \code{or}. The interval is computed before the
+transformation, so a rebuilt bound is a t half width on the log scale added
+to an estimate on the log scale and then exponentiated. The standard error,
+the statistic, and the p-value describe the log scale and stay there, and the
+\code{ipw_vcov} attribute is dropped rather than carried, since it describes the
+log-scale estimates rather than the exponentiated ones in the table.
 
 A conditional table has no rows labeled as ratios to pick out, so the link
 the outcome models were fitted with settles the question for the whole table:
@@ -229,8 +233,8 @@ predictor is an odds ratio under a \code{logit} link and a ratio of means under 
 \code{log} link, which is a risk ratio for a binary outcome and a rate ratio for a
 count. A product (interaction) term exponentiates to a ratio of two such
 ratios, and the intercept to the odds, or the mean, at the reference values
-of the predictors. Every estimate moves and no term is
-relabeled, since the terms are coefficient names and a coefficient does not
+of the predictors. Every estimate moves and no term is relabeled, since the
+terms are coefficient names and a coefficient does not
 change its name with the scale its estimate is reported on. Every other link
 raises an error of class \code{causalgenerics_exponentiate_link}, and of the
 classes \code{causalgenerics_invalid_argument_exponentiate} and
@@ -294,14 +298,14 @@ pooled
 
 coef(pooled)
 
-# Wider than the normal limits would be, since the degrees of freedom are
-# what few imputations leave.
+# These are wider than normal limits, because with three imputations the
+# pooled degrees of freedom are small.
 confint(pooled)
 
 nobs(pooled)
 
-# The tidier-shaped table, with the degrees of freedom the statistic beside
-# it is referred to.
+# The tidier-shaped table, with a `df` column giving the degrees of freedom
+# each statistic is referred to.
 as.data.frame(pooled)
 
 # With an interval, and the ratio on its natural scale.

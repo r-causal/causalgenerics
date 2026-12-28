@@ -1,10 +1,9 @@
-#' The presentation mode of an inverse probability weighted result
+#' Marginal and conditional readings of an inverse probability weighted result
 #'
 #' @description
-#' The two presentation modes of a result, defined for the class [new_ipw()]
-#' constructs and for the pooled results [pool_ipw()] returns. This
-#' documentation also calls a mode a reading, after the `readings` field that
-#' records which modes a result supports.
+#' The two readings of a result, defined for the class [new_ipw()] constructs
+#' and for the pooled results [pool_ipw()] returns. A reading is which set of
+#' estimates a result presents.
 #'
 #' * `as_marginal()` selects the estimated causal contrasts.
 #' * `as_conditional()` selects the outcome model's coefficients.
@@ -12,30 +11,30 @@
 #' Both return a modified copy of the result without refitting either model.
 #'
 #' @details
-#' On an `ipw` result these generics set the `effects` field of the [new_ipw()]
-#' contract, after checking the `readings` field beside it, and compute nothing.
-#' They are the supported way to change the mode of a result: a caller writes
-#' `as_conditional(res)` rather than assigning to the field, and a mode the
+#' On an `ipw` result these generics set the `effects` field of a [new_ipw()]
+#' result, after checking the `readings` field beside it, and compute nothing.
+#' They are the supported way to change the reading of a result: a caller writes
+#' `as_conditional(res)` rather than assigning to the field, and a reading the
 #' result does not support is refused rather than recorded.
 #'
-#' Selecting a mode is not the same as having the inference it needs. The
+#' Selecting a reading is not the same as having the inference it needs. The
 #' marginal estimates carry their standard errors in the `estimates` frame. The
 #' conditional coefficients' standard errors, confidence intervals, and
 #' data-frame summary come from the corrected covariance a fitting package
 #' attaches with [new_ipw_model()]. On a result that supports the conditional
-#' mode and whose outcome model was never wrapped, the coefficients can still be
-#' selected and printed: [`vcov()`][ipw-accessors],
+#' reading and whose outcome model was not wrapped, the coefficients can still
+#' be selected and printed: [`vcov()`][ipw-accessors],
 #' [`confint()`][ipw-accessors], and `as.data.frame()` raise an error of class
 #' `causalgenerics_no_conditional_vcov`, and `print()` shows the coefficients
 #' with a note in place of standard errors. An outcome model that carries the
-#' wrapper class with no covariance behind it, or a block that cannot be paired
-#' with its coefficients, is refused by `print()` as well, as [new_ipw()]
+#' wrapper class with no covariance behind it, or a covariance that cannot be
+#' matched to its coefficients, is refused by `print()` as well, as [new_ipw()]
 #' describes.
 #'
-#' A result supports both modes unless the package that built it said
-#' otherwise. On such a result neither method errors, selecting a mode twice
-#' gives what selecting it once gave, and a result taken to the other mode and
-#' back is the result that went in.
+#' A result supports both readings unless the package that built it said
+#' otherwise. On such a result neither method errors, selecting a reading twice
+#' gives what selecting it once gave, and a result taken to the other reading
+#' and back is the result that went in.
 #'
 #' A result that supports one reading is refused the other rather than moved to
 #' it. The `readings` field says which ones a result can present, and a fitting
@@ -44,48 +43,50 @@
 #' `causalgenerics_unsupported_reading_marginal` or
 #' `causalgenerics_unsupported_reading_conditional`, and of the general class
 #' `causalgenerics_unsupported_reading`, which carries the reading asked for
-#' under `effects` and the set the result records under `readings`. The reading
-#' such a result does support is the no-op it is on a result carrying both.
+#' under `effects` and the set the result records under `readings`. Asking such
+#' a result for the reading it does support returns it unchanged, as it would
+#' for a result that supports both.
 #'
-#' A result built before the fields existed carries six or seven fields rather
-#' than eight, since the two were added one at a time. It reads as marginal
-#' where it records no mode, which is the mode every method produced then, and
-#' as supporting both readings where it records no set, which is what every
-#' result was assumed to support when none of them recorded otherwise.
+#' A result built with causalgenerics 0.1.0 has six fields rather than eight. It
+#' is treated as presenting the marginal reading, which is what every method
+#' produced then, and as supporting both readings.
 #'
 #' The generics live here for the reason `print()` does. Two packages each
 #' registering `as_conditional.ipw()` would collide in the shared S3 method
 #' table, and a caller writing against a result would then get the method of
-#' whichever package's namespace was loaded last rather than the contract.
+#' whichever package's namespace was loaded last rather than the method
+#' documented here.
 #' There is no marginal or conditional reading of an object that is not an IPW
 #' result, so the default method signals an error rather than inventing one.
 #'
 #' # The readings a pooled result carries
 #'
 #' [pool_ipw()] pools both readings of one set of results whenever it can
-#' compute both, and stores the one the call did not name whole, under the
-#' `alternate` component. The methods on `ipw_pooled` therefore swap which
-#' reading the result presents rather than setting a field: the pooled
-#' estimates, the pooling diagnostics, and the recorded mode move together, and
+#' compute both, and stores the complete pooled reading that the call did not
+#' name under the `alternate` component. The methods on `ipw_pooled` therefore
+#' swap which reading the result presents rather than setting a field: the
+#' pooled estimates, the pooling diagnostics, and the recorded reading move
+#' together, and
 #' the components that describe the pooled analyses rather than a reading of
 #' them stay where they are.
 #'
 #' Where both readings were pooled, the properties above hold. Asking a pooled
 #' result for the reading it already presents gives that result back, and a
 #' result taken out to the other reading and back is the result that went in.
-#' Totality is what these methods cannot keep. A reading the pooling could not
-#' compute is recorded as unavailable rather than computed, and asking for it
-#' raises an error of class `causalgenerics_pool_missing_surface_marginal` or
+#' Unlike the methods on `ipw`, these can fail even when the pooled results
+#' support both readings. A reading the pooling could not compute is recorded as
+#' unavailable, and asking for it raises an error of class
+#' `causalgenerics_pool_missing_surface_marginal` or
 #' `causalgenerics_pool_missing_surface_conditional`, and of the general class
 #' `causalgenerics_pool_missing_surface`. That condition carries the reading
-#' under `effects` and, under `reason`, the refusal that reading raised when it
+#' under `effects` and, under `reason`, the error that reading raised when it
 #' was pooled, which is the same wording the caller would have seen from
 #' [pool_ipw()] had they asked for it there.
 #'
-#' A result pooled before both readings were kept records no alternate at all.
-#' Asking such a result for the other reading is refused with the same two
-#' classes and a `reason` of `NULL`, and the message says that pooling the
-#' results again gives a result carrying both.
+#' A pooled result with no `alternate` component, such as one assembled without
+#' [pool_ipw()], is refused with the same two classes and a `reason` of `NULL`,
+#' and the message says that pooling the results again gives a result that
+#' carries both readings.
 #'
 #' @param x An `ipw` or `ipw_pooled` object. These generics dispatch on this
 #'   argument.
@@ -96,11 +97,11 @@
 #'   went in, the covariance attached to `estimates` and the set of readings the
 #'   result supports included. A result that does not support the reading asked
 #'   for raises an error rather than returning one. The methods on
-#'   `ipw_pooled` exchange `estimates`, `pooling`, and the recorded mode with the
-#'   reading stored under `alternate`, so the reading that was presented is what
-#'   the returned result stores there, and the components shared by both readings
-#'   come back as they went in. A pooled result that does not carry the reading
-#'   asked for raises an error rather than returning one.
+#'   `ipw_pooled` exchange `estimates`, `pooling`, and the recorded reading with
+#'   the reading stored under `alternate`, so the reading that was presented is
+#'   what the returned result stores there, and the components shared by both
+#'   readings come back as they went in. A pooled result that does not carry the
+#'   reading asked for raises an error rather than returning one.
 #'
 #' @seealso [new_ipw()] for the result class and the field these generics set,
 #'   and [pool_ipw()] for the pooled result and the reading it stores beside the
@@ -116,9 +117,10 @@
 #' wt_mod <- glm(z ~ x, family = binomial(), data = dat)
 #' ps <- fitted(wt_mod)
 #' wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
-#' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+#' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights =
+#' wts)
 #'
-#' # Written out literally, in the shape the `ipw()` return contract documents.
+#' # Written out literally, in the shape `new_ipw()` documents.
 #' estimates <- data.frame(
 #'   effect = "rd",
 #'   estimate = 0.199882,
@@ -139,7 +141,7 @@
 #'   fit = NULL
 #' )
 #'
-#' # A method that names no mode reports marginal effects.
+#' # A result built without naming a reading presents the marginal one.
 #' res$effects
 #'
 #' as_conditional(res)$effects
@@ -354,10 +356,10 @@ ipw_effects <- function(object, position = NULL, call = sys.call(-1)) {
 #'
 #' That last part is about resolving the mode, which is all this helper does. It
 #' holds for a caller that goes on to report the resolved mode directly, as the
-#' accessors on `ipw` do. A pooled result is reported by moving it to the reading
-#' asked for, and the move has to read the stored mode to know whether that
-#' reading is the one the result already presents, so naming a mode there does
-#' not keep the stored field from being read.
+#' accessors on `ipw` do. A pooled result is reported by moving it to the
+#' reading asked for, and the move has to read the stored mode to know whether
+#' that reading is the one the result already presents, so naming a mode there
+#' does not keep the stored field from being read.
 #'
 #' @param object An `ipw` object.
 #' @param effects The `effects` argument as the caller supplied it, or `NULL`.

@@ -17,10 +17,10 @@
 #' group.
 #'
 #' The default errors when `x` is not numeric, which includes `NULL`, rather than
-#' returning a value computed from nothing. Numeric input whose quotient is
-#' `0 / 0` still returns `NaN`, which covers a zero-length vector and weights
-#' that are all zero: both make the sum and the sum of squares zero, and neither
-#' has an effective sample size to report.
+#' returning a value computed from nothing. For numeric input where the Kish
+#' quotient is `0 / 0`, the default still returns `NaN`. That happens for a
+#' zero-length vector and for weights that are all zero: both make the sum and
+#' the sum of squares zero, and neither has an effective sample size to report.
 #'
 #' The generic stays minimal, taking the object and `...`, so that a method
 #' declares whatever further arguments it needs. A fitted-model method, for

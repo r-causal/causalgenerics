@@ -18,30 +18,30 @@
 #' conservative for the ATE when the weighting model is correctly specified and
 #' fitted by maximum likelihood, and for the ATT it can be too small or too
 #' large (Reifeis and Hudgens, 2022). A method that solves the estimating
-#' equations of both steps as one stacked system has the covariance that
-#' accounts for both on hand, and wrapping the model is how that block reaches a
-#' caller who writes `vcov(result$outcome_mod)`.
+#' equations of both steps as one stacked system already has the covariance that
+#' accounts for both, and wrapping the model makes that covariance available to
+#' a caller who writes `vcov(result$outcome_mod)`.
 #'
 #' The wrapper is two changes and no more: `"ipw_model"` is prepended to the
 #' model's class vector, and the matrix is attached as the `ipw_vcov` attribute.
 #' Nothing is registered for the class beyond `vcov()`, so `predict()`, `coef()`,
-#' `model.frame()`, and every other generic walk past it to the model's own
-#' methods. That is what lets the corrected covariance travel with the model
-#' rather than beside it.
+#' `model.frame()`, and every other generic use the model's own methods. That is
+#' what lets the corrected covariance travel with the model rather than beside
+#' it.
 #'
 #' The constructor requires dimnames on both margins of `vcov` and checks that
 #' they are present rather than what they say, since only the fitting package
-#' knows which block of its stacked system belongs to which model. The
-#' conditional mode of an [ipw()] result is stricter: it pairs the block with the
-#' outcome model's coefficients by name, so both margins must carry exactly
-#' `names(coef(model))`, in any order. A block labeled otherwise is refused, with
-#' an error of class `causalgenerics_conditional_vcov_mismatch`, when
-#' [`vcov()`][ipw-accessors], [`confint()`][ipw-accessors], `as.data.frame()`,
-#' or `print()` is asked for that mode, and by [pool_ipw()] when it pools that
-#' mode; when the call names the other mode, [pool_ipw()] records the refusal
-#' under `alternate` instead. A method whose estimating equations name the
-#' outcome parameters differently renames that block to the coefficient names
-#' before wrapping the outcome model.
+#' knows which block of its stacked covariance belongs to which model. The
+#' conditional reading of an [ipw()] result is stricter: it matches the matrix
+#' to the outcome model's coefficients by name, so both margins must carry
+#' exactly `names(coef(model))`, in any order. A matrix labeled otherwise is
+#' refused, with an error of class `causalgenerics_conditional_vcov_mismatch`,
+#' when [`vcov()`][ipw-accessors], [`confint()`][ipw-accessors],
+#' `as.data.frame()`, or `print()` is asked for that reading, and by
+#' [pool_ipw()] when it pools that reading; when the call names the other
+#' reading, [pool_ipw()] records the error under `alternate` instead. A method
+#' whose estimating equations name the outcome parameters differently should
+#' rename the matrix to the coefficient names before wrapping the outcome model.
 #'
 #' @param model The fitted component model to wrap, such as the outcome model or
 #'   the weighting model of an [ipw()] result.
@@ -55,10 +55,11 @@
 #'   else about the model is untouched. `vcov()` returns that matrix, and raises
 #'   an error of class `causalgenerics_no_vcov_ipw_model`, and of the general
 #'   class `causalgenerics_no_vcov`, when the attribute is absent. The
-#'   constructor puts the class and the attribute on together, so a model
-#'   carrying the class with nothing behind it passed through code that dropped
-#'   its attributes and kept its class, and the covariance the model computed for
-#'   itself is not a substitute for the one it lost.
+#'   constructor adds the class and the attribute together, so a model that has
+#'   the class but not the attribute has passed through code that dropped its
+#'   attributes and kept its class. The model's own covariance is not a
+#'   substitute for the one it lost, so `vcov()` signals an error rather than
+#'   falling back to it.
 #'
 #' @references
 #' Reifeis, S. A. and Hudgens, M. G. (2022). On variance of the treatment effect
@@ -82,7 +83,7 @@
 #' outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
 #'
 #' # Written out literally, to show the wrapper rather than how the matrix is
-#' # computed. A real method takes this block from the estimating equations of
+#' # computed. A real method takes this matrix from the estimating equations of
 #' # both steps, labeled with the outcome model's coefficient names.
 #' terms <- names(coef(outcome_mod))
 #' corrected <- matrix(
@@ -98,7 +99,7 @@
 #' # The attached covariance rather than the model's own.
 #' identical(vcov(wrapped), corrected)
 #'
-#' # Everything else about the model reaches its own methods.
+#' # Every other generic uses the model's own method.
 #' coef(wrapped)
 new_ipw_model <- function(model, vcov) {
   if (!is.matrix(vcov) || !is.numeric(vcov)) {

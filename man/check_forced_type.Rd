@@ -2,7 +2,7 @@
 % Please edit documentation in R/exposure-type.R
 \name{check_forced_type}
 \alias{check_forced_type}
-\title{Refuse an exposure type the data cannot carry}
+\title{Refuse an exposure type the data cannot support}
 \usage{
 check_forced_type(
   forced,
@@ -19,19 +19,19 @@ of the three.}
 
 \item{.exposure}{The exposure vector to classify.}
 
-\item{arg}{The name the refusal gives the exposure argument.}
+\item{arg}{The name of the exposure argument, used in the error.}
 
-\item{call}{The environment the refusal reports as its calling context.}
+\item{call}{The environment the error reports as its calling context.}
 }
 \value{
-\code{NULL}, invisibly, when the data can carry the declaration.
+\code{NULL}, invisibly, when the data can support the declaration.
 Otherwise it raises an error of class \code{causalgenerics_forced_exposure_type}
 and \code{causalgenerics_error}. A \code{forced} value that is not one of the three
 types is refused first, by \code{\link[rlang:arg_match0]{rlang::arg_match0()}}.
 }
 \description{
 \code{check_forced_type()} is the structural check on a declared exposure type. A
-declaration wins over the detection heuristics wherever the data can carry
+declaration wins over the detection heuristics wherever the data can support
 it, so this refuses only the declarations that no data of this shape could
 support.
 }
@@ -41,33 +41,34 @@ observed values, and a continuous one is numeric. Every vector can be read as
 the set of levels it takes, so a categorical declaration is always possible
 and always passes.
 
-Everything else stands. A numeric dose with 15 distinct values among 300
-observed ones is categorical to detection, since the ratio is below 0.2, and
-declared continuous it passes and is fitted as a dose. A numeric exposure
-taking two values declared continuous is likewise the caller's decision. A
-check that refused those would put the unique-value heuristic in charge of a
-reading the caller had already made.
+Every other declaration passes. Detection would call a numeric dose with 15
+distinct values among 300 observations categorical, since the ratio is below
+0.2, but declared continuous it passes the check, and the calling function
+can fit it as a dose. A numeric exposure taking two values declared
+continuous is likewise the caller's decision. A check that refused those
+would put the unique-value heuristic in charge of a decision the caller had
+already made.
 
-The refusal quotes what detection would have read, since dropping the
-declaration is the route out of it. That reading is computed and not
-announced: the caller declared a type, so an alert naming a different one
-would read as the answer rather than as the alternative.
+The error says what detection would have chosen, since dropping the
+declaration is one way to fix the call. That type is computed without the
+usual announcement: the caller declared a type, so an alert naming a
+different one would look like the answer rather than the alternative.
 
-The refusal names \code{exposure_type} as the argument the declaration came from,
-which is what the ecosystem calls it.
+The error names \code{exposure_type} as the argument the declaration came from,
+which is what the r-causal packages call it.
 
 A contradicted declaration is refused with an error of class
 \code{causalgenerics_forced_exposure_type}, and of the general class
 \code{causalgenerics_error}, which the unsupported-type refusal of
-\code{\link[=match_exposure_type]{match_exposure_type()}} carries as well. A \code{forced} value that is not one of
+\code{\link[=match_exposure_type]{match_exposure_type()}} has as well. A \code{forced} value that is not one of
 the three types is refused before the data are read, by
 \code{\link[rlang:arg_match0]{rlang::arg_match0()}}, whose error carries none of this package's classes.
 }
 \examples{
-# A declaration the data can carry passes silently.
+# A declaration the data can support passes silently.
 check_forced_type("binary", c(0, 1, NA, 1))
 
-# So does one detection would have read the other way.
+# So does a declaration that differs from what detection would choose.
 check_forced_type("continuous", rep_len(1:15, 300))
 
 # A binary exposure takes two values, and this one takes three.
@@ -78,5 +79,5 @@ try(check_forced_type("continuous", c("a", "b", "c")))
 }
 \seealso{
 \code{\link[=match_exposure_type]{match_exposure_type()}}, which resolves the declaration this checks,
-and \code{\link[=detect_exposure_type]{detect_exposure_type()}}, which supplies the reading it quotes.
+and \code{\link[=detect_exposure_type]{detect_exposure_type()}}, which supplies the type the error names.
 }

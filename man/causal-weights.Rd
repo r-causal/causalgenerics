@@ -44,10 +44,10 @@ weight classes themselves are defined in packages such as \code{propensity}. Thi
 package also provides \code{estimand()} methods for the \code{\link[=new_ipw]{ipw}} and
 \code{\link[=pool_ipw]{ipw_pooled}} results, and deliberately no \verb{estimand<-()}
 method for either, since relabeling an estimate is not recomputing it.
-\code{is_causal_wt()} defaults to \code{FALSE} so that any object that is not a
-recognized causal weight vector reports as much; \code{estimand()} and
-\verb{estimand<-()} have no meaningful default and signal an error when no method
-is registered for the object.
+\code{is_causal_wt()} returns \code{FALSE} by default, for any object that is not a
+recognized causal weight vector; \code{estimand()} and \verb{estimand<-()} have no
+meaningful default and signal an error when no method is registered for the
+object.
 }
 \examples{
 wts <- new_causal_wts(
@@ -64,8 +64,8 @@ estimand(wts)
 estimand(wts) <- "att"
 estimand(wts)
 
-# An object that is not a causal weight vector reports `FALSE` rather than
-# erroring.
+# `is_causal_wt()` returns `FALSE` for an object that is not a causal weight
+# vector, rather than an error.
 is_causal_wt(1:3)
 
 # `estimand()` has no meaningful default, so it errors instead.
@@ -75,7 +75,7 @@ try(estimand(1:3))
 \seealso{
 \code{\link[=new_causal_wts]{new_causal_wts()}} for the class these generics have methods for,
 and the \code{propensity} package for concrete weight classes. \code{\link[=ipw]{ipw()}} estimates
-an effect from a set of weights, and the result it returns answers
-\code{estimand()} with the estimand those weights targeted, so the same accessor
-reads the weights and the estimate made from them.
+an effect from a set of weights, and \code{estimand()} on the result it returns
+gives the estimand those weights targeted, so the same accessor works on
+the weights and on the estimate made from them.
 }

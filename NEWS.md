@@ -3,7 +3,7 @@
 ## Breaking changes
 
 No package on CRAN depended on causalgenerics 0.1.0, so these changes affect
-code that calls the package directly.
+only code that calls the package directly.
 
 * `as.data.frame()` on an `ipw` result now returns a tidier-shaped table of the
   effect estimates rather than a copy of the `estimates` component. Its columns
@@ -98,10 +98,10 @@ code that calls the package directly.
   two-step estimation to a component model, so that `vcov()` on the model
   accounts for the weights having been estimated. Neither the model's own
   covariance nor a robust covariance that treats the weights as fixed is the
-  covariance of the two-step estimator. Everything else about the model reaches
-  its own methods. For the conditional reading, both dimnames of the matrix must
-  be the outcome model's coefficient names, in any order; a block that cannot
-  be paired with them is refused with an error of class
+  covariance of the two-step estimator. Every other generic still uses the
+  model's own method. For the conditional reading, both dimnames of the matrix
+  must be the outcome model's coefficient names, in any order; a matrix whose
+  dimnames cannot be matched to them is refused with an error of class
   `causalgenerics_conditional_vcov_mismatch`.
 
 * With `exponentiate = TRUE`, a conditional table, pooled or not,
@@ -123,15 +123,15 @@ code that calls the package directly.
   Ratio effects are pooled on the log scale.
 
   The results must agree on their estimand, standard error method, and outcome
-  model link; on the presentation mode they record, unless `effects` is
-  supplied; on the effects they report, in order, in the reading being pooled;
-  and on that reading's stored confidence level, unless `conf_level` is
-  supplied. A disagreement is an error of class `causalgenerics_pool_mismatch`.
-  Both readings are pooled whenever both can be, and the one not presented is
-  stored under `alternate`, so `as_marginal()` and `as_conditional()` move the
-  pooled result between them without pooling again. When the other reading
-  cannot be pooled, `alternate` records why, and a disagreement confined to
-  that reading is recorded there rather than refused.
+  model link; on the reading they present, unless `effects` is supplied; on the
+  effects they report, in order, in the reading being pooled; and on that
+  reading's stored confidence level, unless `conf_level` is supplied. A
+  disagreement is an error of class `causalgenerics_pool_mismatch`. Both
+  readings are pooled whenever both can be, and the one not presented is stored
+  under `alternate`, so `as_marginal()` and `as_conditional()` move the pooled
+  result between them without pooling again. When the other reading cannot be
+  pooled, `alternate` records why, and a disagreement confined to that reading
+  is recorded there rather than refused.
 
   `ipw_pooled` results have methods for `print()`, `coef()`, `vcov()`,
   `confint()`, `nobs()`, `estimand()`, and `as.data.frame()`, which adds a
@@ -155,8 +155,8 @@ code that calls the package directly.
   vector. `unlist()`, and `c()` with a plain factor first, return a plain
   factor without a warning; use `vctrs::vec_c()` instead.
 
-* New exposure-type functions give the r-causal packages one shared reading of
-  whether an exposure is binary, categorical, or continuous.
+* New exposure-type functions give the r-causal packages one shared way to
+  decide whether an exposure is binary, categorical, or continuous.
   `detect_exposure_type()` classifies a vector, counting only observed values:
   two observed values are binary; a factor or character vector with more is
   categorical; any vector that is neither a factor nor a character vector,
@@ -164,7 +164,7 @@ code that calls the package directly.
   percent of its non-missing observations, and continuous otherwise.
   `match_exposure_type()` resolves a declared type, or `"auto"`, against the
   types a function supports, and `check_forced_type()` refuses a declaration
-  the data cannot carry. A declared type the function supports
+  the data cannot support. A declared type the function supports
   takes precedence over detection. An unsupported type and a contradicted
   declaration are errors of class `causalgenerics_unsupported_exposure_type`
   and `causalgenerics_forced_exposure_type`, both also of class

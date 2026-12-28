@@ -40,10 +40,10 @@ model, where it might summarize by group and return a tibble with one row per
 group.
 
 The default errors when \code{x} is not numeric, which includes \code{NULL}, rather than
-returning a value computed from nothing. Numeric input whose quotient is
-\code{0 / 0} still returns \code{NaN}, which covers a zero-length vector and weights
-that are all zero: both make the sum and the sum of squares zero, and neither
-has an effective sample size to report.
+returning a value computed from nothing. For numeric input where the Kish
+quotient is \code{0 / 0}, the default still returns \code{NaN}. That happens for a
+zero-length vector and for weights that are all zero: both make the sum and
+the sum of squares zero, and neither has an effective sample size to report.
 
 The generic stays minimal, taking the object and \code{...}, so that a method
 declares whatever further arguments it needs. A fitted-model method, for

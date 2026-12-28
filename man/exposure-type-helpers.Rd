@@ -24,9 +24,9 @@ of the same type as its input. \code{has_two_levels()} and \code{is_categorical(
 each return a single logical value.
 }
 \description{
-The three readings \code{\link[=detect_exposure_type]{detect_exposure_type()}} classifies from, exported so that
-a package taking its own decision from the same facts reads them the same
-way.
+The three checks \code{\link[=detect_exposure_type]{detect_exposure_type()}} builds its classification from.
+They are exported so that a package making its own decision from the same
+facts computes them the same way.
 
 \code{observed_values()} returns the distinct values a vector takes.
 \code{has_two_levels()} reports whether there are exactly two of them.
@@ -35,18 +35,18 @@ categorical numeric exposure from a continuous one.
 }
 \details{
 A missing value is not a level. \code{observed_values()} drops the missing values
-before taking the distinct ones, and that is what the other two count, so an
-exposure recorded with missing values is read as the exposure it is. Counting
-the missing values as a value of their own would give a binary exposure three
-levels, which takes it off the binary path entirely, and would make a
-categorical one look as though it had one category more than it has.
+before taking the distinct ones, and that is what the other two count, so
+missing values do not change the type. Counting them as a value of their own
+would give a binary exposure three levels, so it would no longer be treated
+as binary, and would make a categorical one look as though it had one
+category more than it has.
 
 \code{is_categorical()} treats a vector as categorical when the number of values
 it takes is less than 20 percent of the number of observations that are not
 missing. The threshold is strict, so a ratio of exactly 0.2 is not
 categorical. An exposure with nothing observed has no ratio to take, and
 \code{is_categorical()} returns \code{FALSE} for it rather than a missing value.
-\code{\link[=detect_exposure_type]{detect_exposure_type()}} reads factor and character vectors before it
+\code{\link[=detect_exposure_type]{detect_exposure_type()}} classifies factor and character vectors before it
 applies this heuristic, so an entirely missing factor or character vector is
 classified as binary, and any other entirely missing vector as continuous.
 

@@ -35,14 +35,14 @@
 
 \item{effects}{The reading to report, either \code{"marginal"} or
 \code{"conditional"}. \code{NULL}, the default, reports the reading the result
-records; any other value overrides it for the one call and leaves the
+presents; any other value overrides it for the one call and leaves the
 result as it is. A reading the result does not support is refused with an
-error of class \code{causalgenerics_unsupported_reading}, which is where
-\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} refuse it too.}
+error of class \code{causalgenerics_unsupported_reading}, the same error
+\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} raise.}
 
-\item{parm}{The rows to report an interval for, given either as the labels
-of the reported surface or as their positions in it. Missing means all of
-them.}
+\item{parm}{The rows to report an interval for, given either as the row
+labels of the reading being reported or as their positions in it. Missing
+means all of them.}
 
 \item{level}{The confidence level. At the level every row of the result
 stores, the stored limits are returned; at any other level, and for a frame
@@ -66,12 +66,13 @@ package attached it. A result that records no such matrix raises an error of
 class \code{causalgenerics_no_vcov} rather than returning one built from the
 standard errors, which would report the effects as uncorrelated. In the
 conditional reading it returns the corrected covariance of the outcome
-model's coefficients, in the order \code{coef()} reports them whatever order it was
-attached in. An outcome model that was never wrapped raises an error of class
-\code{causalgenerics_no_conditional_vcov}, a wrapped model that no longer carries
-the covariance raises an error of class \code{causalgenerics_no_vcov_ipw_model},
-and a covariance whose labels cannot be paired with the coefficients raises an
-error of class \code{causalgenerics_conditional_vcov_mismatch}.
+model's coefficients, in the order \code{coef()} reports them whatever order it
+was attached in. An outcome model that was not wrapped raises an error of
+class \code{causalgenerics_no_conditional_vcov}, a wrapped model that no longer
+carries the covariance raises an error of class
+\code{causalgenerics_no_vcov_ipw_model}, and a covariance whose dimnames cannot be
+matched to the coefficients raises an error of class
+\code{causalgenerics_conditional_vcov_mismatch}.
 
 \code{confint()} returns a matrix with one row per effect \code{parm} selects, in the
 order \code{parm} gives them, and two columns holding the lower and upper limit.
@@ -88,8 +89,8 @@ whole rather than to a row: the level names itself in the column headings and
 nowhere else, so a matrix holding a stored interval on one row and a rebuilt
 one on the next would report two kinds of interval under one heading. A
 stored pair need not be the one recomputing gives, since a bootstrap or
-profile interval is asymmetric about the estimate and even a normal one that
-was rounded on its way into the frame is a different number.
+profile interval is asymmetric about the estimate, and even a normal interval
+that was rounded before it was stored differs from one recomputed now.
 
 In the conditional reading the rows are the outcome model's coefficients,
 which \code{parm} names and indexes in the same two ways, and the limits are the
@@ -103,7 +104,7 @@ names neither. They raise an error of class
 \code{causalgenerics_unsupported_reading_marginal} or
 \code{causalgenerics_unsupported_reading_conditional}, and of the general class
 \code{causalgenerics_unsupported_reading}, when \code{effects} names a reading the
-result records that it does not support.
+result does not support.
 
 \code{nobs()} returns a single integer, the number of observations the outcome
 model was fitted on, which is the number the estimates were computed from and
@@ -129,14 +130,14 @@ averaging packages, would otherwise treat the estimation weights as one of
 them; \code{weights()} is where those are reported. A model whose own method has
 no frame to give raises that model's error rather than one of this package's.
 
-\code{estimand()} returns the estimand the result records, which is the one the
-weights the estimates were computed under targeted. There is deliberately no
+\code{estimand()} returns the estimand the result records: the estimand targeted
+by the weights the estimates were computed with. There is deliberately no
 \verb{estimand<-()} method for a result: assigning a new estimand would relabel
 those estimates rather than recompute them, so a caller who writes the
 assignment is told that no method exists.
 }
 \description{
-The accessors a fitted model answers to, defined for the class \code{\link[=new_ipw]{new_ipw()}}
+Methods for the standard model accessors, defined for the class \code{\link[=new_ipw]{new_ipw()}}
 constructs.
 \itemize{
 \item \code{coef()} returns the effect estimates.
@@ -155,75 +156,74 @@ object reports.
 These methods live here for the reason \code{print()} does. Two packages each
 registering \code{coef.ipw()} would collide in the shared S3 method table, and a
 caller writing against a result would then get the method of whichever
-package's namespace was loaded last rather than the contract.
+package's namespace was loaded last rather than the method documented here.
 
-Everything they read is part of the \code{\link[=new_ipw]{new_ipw()}} contract: the \code{estimates}
-frame, the \code{ipw_vcov} attribute attached to it, \code{estimand}, \code{outcome_mod},
-\code{fit}, and the \code{effects} field the section below describes.
+Everything they read is documented under \code{\link[=new_ipw]{new_ipw()}}: the \code{estimates} frame,
+the \code{ipw_vcov} attribute attached to it, \code{estimand}, \code{outcome_mod}, \code{fit},
+and the \code{effects} field the section below describes.
 They never branch on \code{se_method}, since the fields they read already hold the
 result of whatever computation that names, and they reach into \code{fit} only
 through ordinary S3 dispatch. A package whose variance object is a bare list
 rather than a fitted model therefore uses them unchanged.
 
-Rows are named by the effect labels the \code{\link[=new_ipw]{new_ipw()}} contract defines, so the
-name \code{coef()} gives an estimate is the one \code{vcov()} and \code{confint()} use for
+Rows are named by the effect labels \code{\link[=new_ipw]{new_ipw()}} defines, so the name
+\code{coef()} gives an estimate is the one \code{vcov()} and \code{confint()} use for
 it and the one \code{print()} labels its row with.
 }
 \section{The reading these methods report}{
-\code{coef()}, \code{vcov()}, and \code{confint()} report the surface the result's \code{effects}
-field names, and take an \code{effects} argument that names one for a single call.
-The marginal reading is the causal contrast estimates, which is what these
-methods reported before the field existed and what a result that records no
-mode still reports. The conditional reading is the outcome model's
-coefficient surface: \code{coef()} gives the model's coefficients, \code{vcov()} gives
-their covariance, and \code{confint()} bounds them.
+\code{coef()}, \code{vcov()}, and \code{confint()} report the reading the result presents,
+and take an \code{effects} argument that names one for a single call. The
+marginal reading is the causal contrast estimates, which is what a result
+built with causalgenerics 0.1.0 reports. The conditional reading is the
+outcome model's coefficients: \code{coef()} gives the model's coefficients,
+\code{vcov()} gives their covariance, and \code{confint()} bounds them.
 
-The covariance the conditional reading reports is the block of the joint
-estimation that the fitting package attached with \code{\link[=new_ipw_model]{new_ipw_model()}}, never
-the one the outcome model computed for itself. That one treats the weights
-as fixed although they were estimated from the same data, and for an \code{lm()}
-or \code{glm()} fit it is ordinarily model-based, so it is not the covariance of
-the two-step estimator and can be too small or too large, as
-\code{\link[=new_ipw_model]{new_ipw_model()}} describes. There is therefore nothing to fall back on when
-no corrected block is there.
-\code{vcov()} and \code{confint()} refuse the reading instead, and name which of the
-two ways the block can be missing they met. An outcome model that was never
-wrapped raises an error of class
-\code{causalgenerics_no_conditional_vcov}, which the package that produced the
-result answers by wrapping the outcome model with \code{\link[=new_ipw_model]{new_ipw_model()}} before it
+The covariance the conditional reading reports is the corrected covariance
+from the joint estimation that the fitting package attached with
+\code{\link[=new_ipw_model]{new_ipw_model()}}, never the one the outcome model computed for itself. That
+one treats the weights as fixed although they were estimated from the same
+data, and for an \code{lm()} or \code{glm()} fit it is ordinarily model-based, so it is
+not the covariance of the two-step estimator and can be too small or too
+large, as \code{\link[=new_ipw_model]{new_ipw_model()}} describes. There is therefore nothing to fall
+back on when the corrected covariance is missing. \code{vcov()} and \code{confint()}
+refuse the reading instead, and the error says which of two problems they
+found. An outcome model that was not wrapped raises an error of class
+\code{causalgenerics_no_conditional_vcov}; the package that produced the result
+fixes this by wrapping the outcome model with \code{\link[=new_ipw_model]{new_ipw_model()}} before it
 builds the result. An outcome model that carries the wrapper class with no
 covariance behind it raises an error of class
 \code{causalgenerics_no_vcov_ipw_model}, since a model that is already wrapped has
 nothing to gain from being wrapped again and the object itself is what is
-wrong. All of these carry the general class \code{causalgenerics_no_vcov}. \code{coef()}
-needs no such block and reports the coefficients either way.
+wrong. All of these carry the general class \code{causalgenerics_no_vcov}.
+\code{coef()} does not need the covariance and reports the coefficients either
+way.
 
-The block and the coefficients are paired by name, and the block is reported
-in coefficient order whatever order it was attached in, so the variance read
-beside a coefficient is that coefficient's. A block whose labels cannot be
-paired with the coefficients raises an error of class
-\code{causalgenerics_conditional_vcov_mismatch}. A block of another size, one
+The covariance and the coefficients are matched by name, and the matrix is
+reported in coefficient order whatever order it was attached in, so the
+variance read beside a coefficient is that coefficient's. A matrix whose
+dimnames cannot be matched to the coefficients raises an error of class
+\code{causalgenerics_conditional_vcov_mismatch}. A matrix of another size, one
 labeled with the parameter names of a stacked system, a model whose
 coefficients carry no names, and a model that reports no coefficients at all
-are the ways the pairing fails, and the message says which one it met.
-Reading such a block by position instead would report the covariance of other
-parameters under this model's coefficient names. A block that has to be
-reordered is refused for the same reason when a coefficient name is repeated:
-reordering by a name two coefficients share reports the first one's variance
-for both. A block already in coefficient order is reported as it was
-attached, since nothing is indexed and nothing can be misplaced.
+are the ways the matching fails, and the message says which one it found.
+Reading such a matrix by position instead would report the covariance of
+other parameters under this model's coefficient names. A matrix that has to
+be reordered is refused for the same reason when a coefficient name is
+repeated: reordering by a name two coefficients share reports the first one's
+variance for both. A matrix already in coefficient order is reported as it
+was attached, since nothing is indexed and nothing can be misplaced.
 
 A result records which of the two readings it supports, and naming the other
-one is refused rather than answered with a surface whose numbers are not the
-quantities the reading names. The refusal is the one \code{\link[=as_marginal]{as_marginal()}} and
-\code{\link[=as_conditional]{as_conditional()}} raise, of class \code{causalgenerics_unsupported_reading}, since
-a caller cares that the reading is not there rather than which surface asked
-for it. A result that supports one reading answers for that one exactly as a
-result supporting both does.
+one is refused rather than answered with numbers that are not the quantities
+the reading names. The error is the one \code{\link[=as_marginal]{as_marginal()}} and
+\code{\link[=as_conditional]{as_conditional()}} raise, of class \code{causalgenerics_unsupported_reading},
+since a caller cares that the reading is not there rather than which function
+asked for it. A result that supports one reading reports that one exactly as
+a result supporting both does.
 
 \code{nobs()}, \code{df.residual()}, \code{weights()}, \code{model.frame()}, and \code{estimand()}
-describe the fit rather than a surface of it, so they answer the same way in
-either reading and take no \code{effects} argument.
+describe the fit rather than one reading of it, so they give the same answer
+in either reading and take no \code{effects} argument.
 }
 
 \examples{
@@ -236,7 +236,7 @@ dat <- data.frame(
 ps <- fitted(glm(z ~ x, family = binomial(), data = dat))
 wts <- ifelse(dat$z == 1, 1 / ps, 1 / (1 - ps))
 
-# Written out literally, in the shape the `ipw()` return contract documents.
+# Written out literally, in the shape `new_ipw()` documents.
 estimates <- data.frame(
   effect = c("rd", "log(rr)"),
   estimate = c(0.199882, 0.560414),
@@ -277,7 +277,7 @@ confint(res, parm = "rd", level = 0.9)
 
 nobs(res)
 
-# The linearization path records no fitted variance object.
+# A linearization variance has no fitted variance object to record.
 df.residual(res)
 
 head(weights(res))
@@ -288,18 +288,20 @@ head(model.frame(res))
 
 estimand(res)
 
-# The conditional reading reports the outcome model's coefficient surface
-# rather than the effects.
+# The conditional reading reports the outcome model's coefficients rather
+# than the effects.
 coef(res, effects = "conditional")
 
-# Its covariance is the corrected block a fitting package attaches to the
-# outcome model. This one carries none, and the covariance the model computed
-# for itself is not a substitute: it treats the estimated weights as fixed.
+# Its covariance is the corrected covariance a fitting package attaches to
+# the outcome model. This one carries none, and the covariance the model
+# computed for itself is not a substitute: it treats the estimated weights as
+# fixed.
 try(vcov(res, effects = "conditional"))
 
-outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights = wts)
+outcome_mod <- glm(y ~ z, family = quasibinomial(), data = dat, weights =
+wts)
 
-# Written out literally, to show how the accessors read the block rather
+# Written out literally, to show how the accessors read the matrix rather
 # than how it is computed. A method takes it from the estimating equations of
 # both steps, labeled with the outcome model's coefficient names.
 terms <- names(coef(outcome_mod))
@@ -318,8 +320,8 @@ conditional <- as_conditional(new_ipw(
   fit = NULL
 ))
 
-# A result that records the conditional reading answers in it with nothing
-# named at the call site.
+# A result that presents the conditional reading reports it without an
+# `effects` argument.
 coef(conditional)
 vcov(conditional)
 confint(conditional)

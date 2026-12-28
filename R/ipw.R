@@ -59,11 +59,12 @@
 #' )
 #'
 #' # A method for that class. It reads the exposure coefficient of the weighted
-#' # outcome model as a risk difference and returns through `new_ipw()`, which is
-#' # what every `ipw()` method does. Inference is normal-based throughout, as the
-#' # `z` column of the estimates contract calls for. The standard error is the
-#' # model-based one the weighted fit reports; a real method uses a variance
-#' # estimator that also accounts for the weights having been estimated.
+#' # outcome model as a risk difference and returns through `new_ipw()`, which
+#' # is what every `ipw()` method does. Inference is normal-based throughout,
+#' # because the estimates frame `new_ipw()` takes has a `z` column. The
+#' # standard error is the model-based one the weighted fit reports; a real
+#' # method uses a variance estimator that also accounts for the weights having
+#' # been estimated.
 #' ipw.cg_toy_model <- function(wt_mod, outcome_mod, ...) {
 #'   coefs <- summary(outcome_mod)$coefficients["z", ]
 #'   estimate <- coefs[["Estimate"]]

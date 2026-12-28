@@ -14,51 +14,49 @@ detect_exposure_type(
 \arguments{
 \item{.exposure}{The exposure vector to classify.}
 
-\item{arg}{The name the announcement gives the exposure argument. A function
-whose exposure argument is named something else passes its own name, so the
-announcement never points at an argument the caller does not have.}
+\item{arg}{The name of the exposure argument, used in the announcement. A
+function whose exposure argument has a different name passes that name, so
+the message names an argument the caller actually has.}
 
-\item{announce}{Should the detected type be announced? The announcement
-reports which branch the analysis took, so a caller passes \code{FALSE} where
-that is not worth reporting, such as one detecting several exposures at
-once. It is suppressed for every call, whatever this argument says, when
+\item{announce}{Should the detected type be announced? The announcement says
+which type was chosen, so a caller passes \code{FALSE} where that is not worth
+reporting, such as when detecting several exposures at once. It is
+suppressed for every call, whatever this argument says, when
 \code{options(causalgenerics.quiet = TRUE)}.}
 
-\item{call}{The environment a refusal reports as its calling context.
-Detection raises none of its own; the argument is here so that a caller
-threading its own call through the resolver passes it the same way to every
-part of it.}
+\item{call}{The environment an error reports as its calling context.
+Detection raises no errors of its own; the argument exists so that a caller
+can pass its call the same way to \code{detect_exposure_type()},
+\code{match_exposure_type()}, and \code{check_forced_type()}.}
 }
 \value{
 A single string: \code{"binary"}, \code{"categorical"}, or \code{"continuous"}.
 }
 \description{
-\code{detect_exposure_type()} reads an exposure vector and reports whether the
-analysis it feeds should treat it as binary, categorical, or continuous. It
-is the reading the r-causal packages take when a caller declares no type, so
-the classification lives in one place and every package that needs it gives
-the same answer for the same column.
+\code{detect_exposure_type()} looks at an exposure vector and reports whether the
+analysis it feeds should treat it as binary, categorical, or continuous. The
+r-causal packages call it when a caller declares no type, so the
+classification is defined in one place and every package gives the same
+answer for the same column.
 }
 \details{
-The reading is taken in this order. A vector with exactly two observed values
-is binary, whatever its type. A factor or character vector taking more than
-two observed values is categorical, and one taking fewer is binary, so a
-single-level factor is read as a degenerate binary exposure rather than as a
-categorical one. Any other vector is categorical when \code{is_categorical()}
+The rules are applied in this order. A vector with exactly two observed
+values is binary, whatever its type. A factor or character vector taking more
+than two observed values is categorical, and one taking fewer is binary, so a
+single-level factor is treated as a degenerate binary exposure rather than as
+a categorical one. Any other vector is categorical when \code{is_categorical()}
 finds few enough distinct values in it, and continuous otherwise.
 
 A missing value is not a level. Every count is taken over the observed
-values, so an exposure recorded with missing values is read as the exposure
-it is: two observed values are binary however many observations are missing,
-and a categorical exposure reports the categories it has rather than one
-more.
+values, so missing values do not change the type: two observed values are
+binary however many observations are missing, and a categorical exposure has
+as many categories as it has observed values, not one more.
 
-Detection classifies what it is handed and refuses nothing. An exposure with
-one observed value, and one with none, each leave the branches above with a
-type rather than an error, because what a degenerate exposure means depends
-on what the calling function is about to fit with it. That refusal belongs to
-the calling function. \code{\link[=check_forced_type]{check_forced_type()}} is the structural check for a
-type the caller declared.
+Detection does not signal errors. An exposure with one observed value, or
+with none, still gets a type, because what a degenerate exposure means
+depends on what the calling function will fit with it. Refusing one is up to
+the calling function. \code{\link[=check_forced_type]{check_forced_type()}} checks a type the caller
+declared.
 }
 \examples{
 # Two observed values are binary, and the missing one is not a third value.
@@ -70,10 +68,10 @@ detect_exposure_type(factor(c("low", "medium", "high")))
 # A numeric exposure taking many distinct values is continuous.
 detect_exposure_type(seq_len(300) / 300)
 
-# A function whose exposure argument is named otherwise says so.
+# Pass `arg` when the exposure argument has a different name.
 detect_exposure_type(c(0, 1), arg = ".exposures")
 
-# `announce = FALSE` returns the reading without reporting it.
+# With `announce = FALSE`, the type is returned without an announcement.
 detect_exposure_type(c(0, 1), announce = FALSE)
 }
 \seealso{

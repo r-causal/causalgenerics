@@ -546,6 +546,32 @@ test_that("as_marginal() leaves a result with no mode reading as marginal", {
   expect_identical(unclass(marginal)[names(legacy)], unclass(legacy))
 })
 
+test_that("either generic adds an effects field to a six-field result", {
+  # The documentation says a result built before the mode existed comes back
+  # from either generic with its six fields unchanged and an `effects` field
+  # added. That holds for `as_marginal()` as well as for a trip to the
+  # conditional reading and back, so neither returns such a result as it went
+  # in, and neither alters the fields it already carried.
+  legacy <- legacy_result()
+  fields <- names(legacy)
+
+  marginal <- as_marginal(legacy)
+  expect_identical(names(marginal), c(fields, "effects"))
+  expect_identical(marginal$effects, "marginal")
+  expect_identical(unclass(marginal)[fields], unclass(legacy))
+  expect_false(identical(marginal, legacy))
+
+  conditional <- as_conditional(legacy)
+  expect_identical(names(conditional), c(fields, "effects"))
+  expect_identical(conditional$effects, "conditional")
+  expect_identical(unclass(conditional)[fields], unclass(legacy))
+
+  round_trip <- as_marginal(conditional)
+  expect_identical(names(round_trip), c(fields, "effects"))
+  expect_identical(round_trip$effects, "marginal")
+  expect_identical(unclass(round_trip)[fields], unclass(legacy))
+})
+
 # ---- the readings a result supports ------------------------------------------
 
 test_that("ipw_readings() reads the set a result records", {

@@ -149,7 +149,8 @@ failing anywhere.}
 or \code{"linearization"}.}
 \item{\code{fit}}{The fitted object the variance estimator produced, or \code{NULL}.
 A method that stacks estimating equations records the M-estimator here;
-a linearization variance has no such object and records \code{NULL}.}
+a method that uses a linearization variance has no such object and
+records \code{NULL}.}
 \item{\code{effects}}{The reading the result presents, either \code{"marginal"} or
 \code{"conditional"}. The marginal reading shows the causal contrast
 estimates and the conditional reading presents the outcome model's

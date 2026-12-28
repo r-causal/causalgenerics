@@ -194,7 +194,7 @@ subgroups that answer different questions.
 
 Two of those agreements are only required when the argument that would settle
 the question is left at \code{NULL}. Naming \code{effects} says which reading to pool,
-and the reading the results present is not read at all; naming \code{conf_level}
+and the results' \code{effects} fields are not read at all; naming \code{conf_level}
 says what the bounds report, and the stored level is not read at all.
 }
 

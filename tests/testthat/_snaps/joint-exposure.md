@@ -36,7 +36,7 @@
       joint_exposure(qsmk = smoking_qsmk(), exercise = with_na)
     Condition
       Error in `joint_exposure()`:
-      ! `exercise` has missing values or an `NA` level, and an observation with an unknown exposure falls in no cell of the crossing; drop or recover those observations, and remove any `NA` level from the component, before declaring the joint exposure.
+      ! `exercise` has missing values or an `NA` level, and an observation with an unknown exposure falls in no cell of the crossing; before declaring the joint exposure, drop or recover any observations with missing values, and remove any `NA` level from the component.
 
 # the declared-NA-level refusal states the contract
 
@@ -44,7 +44,7 @@
       joint_exposure(qsmk = c(0, 1, 0, 1), exercise = declared_na)
     Condition
       Error in `joint_exposure()`:
-      ! `exercise` has missing values or an `NA` level, and an observation with an unknown exposure falls in no cell of the crossing; drop or recover those observations, and remove any `NA` level from the component, before declaring the joint exposure.
+      ! `exercise` has missing values or an `NA` level, and an observation with an unknown exposure falls in no cell of the crossing; before declaring the joint exposure, drop or recover any observations with missing values, and remove any `NA` level from the component.
 
 # the empty-cell refusal names the cell and what it leaves unestimable
 

@@ -906,8 +906,8 @@ test_that("a pooled result with no other reading stored refuses its own way", {
   # A result pooled before both readings were kept carries the nine documented
   # components and no `alternate` at all. That is a different fact from a
   # reading that was tried and could not be pooled: there is no reason to
-  # report, and what the caller has to do is pool the results again rather than
-  # change how they were fitted. It is refused with the same two classes, since
+  # report, and what the caller has to do is pool the original results with
+  # `pool_ipw()` rather than change how they were fitted. It is refused with the same two classes, since
   # a handler cares that the reading is not there rather than why.
   legacy <- legacy_pooled_result()
 

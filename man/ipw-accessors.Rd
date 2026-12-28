@@ -205,7 +205,7 @@ dimnames cannot be matched to the coefficients raises an error of class
 \code{causalgenerics_conditional_vcov_mismatch}. A matrix of another size, one
 labeled with the parameter names of a stacked system, a model whose
 coefficients carry no names, and a model that reports no coefficients at all
-are the ways the matching fails, and the message says which one it found.
+are the ways the matching fails, and the message says which one occurred.
 Reading such a matrix by position instead would report the covariance of
 other parameters under this model's coefficient names. A matrix that has to
 be reordered is refused for the same reason when a coefficient name is

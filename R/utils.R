@@ -319,15 +319,15 @@ stop_unsupported_reading <- function(
 # here verbatim rather than paraphrased: it is the refusal the same request would
 # have raised at pooling time, and a second wording of it would be a second thing
 # to keep true. A pooled result with no `alternate` component has no reason to
-# report, and what its caller has to do is pool the results again rather than
-# change how they were fitted.
+# report, and what its caller has to do is pool the original results with
+# `pool_ipw()` rather than change how they were fitted.
 stop_pool_missing_surface <- function(effects, reason, call = sys.call(-1)) {
   message <- if (is.null(reason)) {
     paste0(
       "This pooled result carries no ",
       effects,
-      " reading, and nothing records why; pool the results again with ",
-      "`pool_ipw()` to get a result that carries both readings."
+      " reading. To get a result that carries both readings, pool the original ",
+      "results with `pool_ipw()`."
     )
   } else {
     paste0(
@@ -533,9 +533,9 @@ stop_joint_exposure_missing_value <- function(component, call = sys.call(-1)) {
     "`",
     component,
     "` has missing values or an `NA` level, and an observation with an ",
-    "unknown exposure falls in no cell of the crossing; drop or recover those ",
-    "observations, and remove any `NA` level from the component, before ",
-    "declaring the joint exposure."
+    "unknown exposure falls in no cell of the crossing; before declaring the ",
+    "joint exposure, drop or recover any observations with missing values, and ",
+    "remove any `NA` level from the component."
   )
   stop(errorCondition(
     message,

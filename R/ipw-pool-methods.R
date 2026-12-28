@@ -147,10 +147,10 @@
 #'   presents; any other value overrides it for the one call and leaves the
 #'   result as it is. A reading the pooling could not compute is refused with an
 #'   error of class `causalgenerics_pool_missing_surface`, the same error
-#'   [as_marginal()] and [as_conditional()] raise. A pooled result with no
-#'   `alternate` component, such as one assembled without [pool_ipw()], refuses
-#'   a request for the other reading with the same classes, since it has
-#'   nothing recorded to report.
+#'   [as_marginal()] and [as_conditional()] raise. Asking a pooled result
+#'   with no `alternate` component, such as one assembled without [pool_ipw()],
+#'   for the other reading raises an error of the same classes, since that
+#'   result has nothing recorded to report.
 #' @param call The call to report an error against. A tidier that builds its
 #'   table by calling `as.data.frame()` passes the call a user wrote, so the
 #'   error names the function they typed rather than the delegation behind it.

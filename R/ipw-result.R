@@ -243,7 +243,8 @@
 #'     or `"linearization"`.}
 #'   \item{`fit`}{The fitted object the variance estimator produced, or `NULL`.
 #'     A method that stacks estimating equations records the M-estimator here;
-#'     a linearization variance has no such object and records `NULL`.}
+#'     a method that uses a linearization variance has no such object and
+#'     records `NULL`.}
 #'   \item{`effects`}{The reading the result presents, either `"marginal"` or
 #'     `"conditional"`. The marginal reading shows the causal contrast
 #'     estimates and the conditional reading presents the outcome model's

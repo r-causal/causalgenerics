@@ -118,7 +118,7 @@
 #'
 #' Two of those agreements are only required when the argument that would settle
 #' the question is left at `NULL`. Naming `effects` says which reading to pool,
-#' and the reading the results present is not read at all; naming `conf_level`
+#' and the results' `effects` fields are not read at all; naming `conf_level`
 #' says what the bounds report, and the stored level is not read at all.
 #'
 #' # The complete-data degrees of freedom

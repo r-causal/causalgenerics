@@ -32,8 +32,8 @@
 #' The constructor requires dimnames on both margins of `vcov` and checks that
 #' they are present rather than what they say, since only the fitting package
 #' knows which block of its stacked covariance belongs to which model. The
-#' conditional reading of an [ipw()] result is stricter: it matches the matrix
-#' to the outcome model's coefficients by name, so both margins must carry
+#' conditional reading of an [ipw()] result is stricter: the matrix is
+#' matched to the outcome model's coefficients by name, so both margins must carry
 #' exactly `names(coef(model))`, in any order. A matrix labeled otherwise is
 #' refused, with an error of class `causalgenerics_conditional_vcov_mismatch`,
 #' when [`vcov()`][ipw-accessors], [`confint()`][ipw-accessors],

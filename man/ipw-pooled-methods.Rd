@@ -53,10 +53,10 @@ such as \code{\link[=data.frame]{data.frame()}} may pass, are ignored without be
 presents; any other value overrides it for the one call and leaves the
 result as it is. A reading the pooling could not compute is refused with an
 error of class \code{causalgenerics_pool_missing_surface}, the same error
-\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} raise. A pooled result with no
-\code{alternate} component, such as one assembled without \code{\link[=pool_ipw]{pool_ipw()}}, refuses
-a request for the other reading with the same classes, since it has
-nothing recorded to report.}
+\code{\link[=as_marginal]{as_marginal()}} and \code{\link[=as_conditional]{as_conditional()}} raise. Asking a pooled result
+with no \code{alternate} component, such as one assembled without \code{\link[=pool_ipw]{pool_ipw()}},
+for the other reading raises an error of the same classes, since that
+result has nothing recorded to report.}
 
 \item{parm}{The rows to report an interval for, given either as the effect
 labels or as their positions. Missing means all of them.}

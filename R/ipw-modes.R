@@ -2,7 +2,7 @@
 #'
 #' @description
 #' The two readings of a result, defined for the class [new_ipw()] constructs
-#' and for the pooled results [pool_ipw()] returns. A reading is which set of
+#' and for the pooled results [pool_ipw()] returns. A reading is the set of
 #' estimates a result presents.
 #'
 #' * `as_marginal()` selects the estimated causal contrasts.
@@ -11,8 +11,9 @@
 #' Both return a modified copy of the result without refitting either model.
 #'
 #' @details
-#' On an `ipw` result these generics set the `effects` field of a [new_ipw()]
-#' result, after checking the `readings` field beside it, and compute nothing.
+#' On an `ipw` result these generics set the `effects` field
+#' described in [new_ipw()], after checking the `readings` field beside it, and
+#' compute nothing.
 #' They are the supported way to change the reading of a result: a caller writes
 #' `as_conditional(res)` rather than assigning to the field, and a reading the
 #' result does not support is refused rather than recorded.
@@ -83,10 +84,10 @@
 #' was pooled, which is the same wording the caller would have seen from
 #' [pool_ipw()] had they asked for it there.
 #'
-#' A pooled result with no `alternate` component, such as one assembled without
-#' [pool_ipw()], is refused with the same two classes and a `reason` of `NULL`,
-#' and the message says that pooling the results again gives a result that
-#' carries both readings.
+#' Asking a pooled result with no `alternate` component, such as one assembled
+#' without [pool_ipw()], for the other reading raises an error of the same two
+#' classes with a `reason` of `NULL`, and the message says to pool the results
+#' with [pool_ipw()] to get a result that carries both readings.
 #'
 #' @param x An `ipw` or `ipw_pooled` object. These generics dispatch on this
 #'   argument.
@@ -233,12 +234,12 @@ as_conditional.default <- function(x, ...) {
 #' contract, and the reading that was active goes back under `alternate` in the
 #' shape it was recorded in. Asking for the reading the result already presents
 #' is answered with the result itself, so the generics are idempotent on a
-#' pooled result and on one stored before both readings were kept alike.
+#' pooled result and on one with no `alternate` component alike.
 #'
 #' Unlike the methods on `ipw`, these cannot be total. A reading that could not
-#' be pooled is recorded as unavailable, and a result stored before both
-#' readings were kept records nothing at all; both are refused here rather than
-#' answered with a surface the result does not hold. The recorded reason is the
+#' be pooled is recorded as unavailable, and a result with no `alternate`
+#' component has nothing recorded for the other reading; both are refused here
+#' rather than answered with a surface the result does not hold. The recorded reason is the
 #' refusal the same request raised at pooling time, so it is passed on as it
 #' stands.
 #'

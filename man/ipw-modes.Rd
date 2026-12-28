@@ -30,7 +30,7 @@ reading asked for raises an error rather than returning one.
 }
 \description{
 The two readings of a result, defined for the class \code{\link[=new_ipw]{new_ipw()}} constructs
-and for the pooled results \code{\link[=pool_ipw]{pool_ipw()}} returns. A reading is which set of
+and for the pooled results \code{\link[=pool_ipw]{pool_ipw()}} returns. A reading is the set of
 estimates a result presents.
 \itemize{
 \item \code{as_marginal()} selects the estimated causal contrasts.
@@ -40,8 +40,9 @@ estimates a result presents.
 Both return a modified copy of the result without refitting either model.
 }
 \details{
-On an \code{ipw} result these generics set the \code{effects} field of a \code{\link[=new_ipw]{new_ipw()}}
-result, after checking the \code{readings} field beside it, and compute nothing.
+On an \code{ipw} result these generics set the \code{effects} field
+described in \code{\link[=new_ipw]{new_ipw()}}, after checking the \code{readings} field beside it, and
+compute nothing.
 They are the supported way to change the reading of a result: a caller writes
 \code{as_conditional(res)} rather than assigning to the field, and a reading the
 result does not support is refused rather than recorded.
@@ -111,10 +112,10 @@ under \code{effects} and, under \code{reason}, the error that reading raised whe
 was pooled, which is the same wording the caller would have seen from
 \code{\link[=pool_ipw]{pool_ipw()}} had they asked for it there.
 
-A pooled result with no \code{alternate} component, such as one assembled without
-\code{\link[=pool_ipw]{pool_ipw()}}, is refused with the same two classes and a \code{reason} of \code{NULL},
-and the message says that pooling the results again gives a result that
-carries both readings.
+Asking a pooled result with no \code{alternate} component, such as one assembled
+without \code{\link[=pool_ipw]{pool_ipw()}}, for the other reading raises an error of the same two
+classes with a \code{reason} of \code{NULL}, and the message says to pool the results
+with \code{\link[=pool_ipw]{pool_ipw()}} to get a result that carries both readings.
 }
 
 \examples{

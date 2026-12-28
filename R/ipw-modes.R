@@ -35,8 +35,8 @@
 #' A result supports both readings unless the package that built it said
 #' otherwise. On such a result neither method errors, selecting a reading twice
 #' gives what selecting it once gave, and a result taken to the other reading
-#' and back is the result that went in. The one exception is a result built
-#' with causalgenerics 0.1.0, described below.
+#' and back is the result that went in. A result built with causalgenerics
+#' 0.1.0 comes back with one field added, as described below.
 #'
 #' A result that supports one reading is refused the other rather than moved to
 #' it. The `readings` field says which ones a result can present, and a fitting
@@ -51,9 +51,10 @@
 #'
 #' A result built with causalgenerics 0.1.0 has six fields rather than eight. It
 #' is treated as presenting the marginal reading, which is what every method
-#' produced then, and as supporting both readings. Taken to the other reading
-#' and back, it comes back with its six fields unchanged and an `effects` field
-#' added that records the marginal reading.
+#' produced then, and as supporting both readings. Either generic adds an
+#' `effects` field to it, so `as_marginal()`, or a trip to the conditional
+#' reading and back, returns its six fields unchanged plus an `effects` field
+#' that records the marginal reading.
 #'
 #' The generics live here for the reason `print()` does. Two packages each
 #' registering `as_conditional.ipw()` would collide in the shared S3 method
@@ -90,9 +91,9 @@
 #'
 #' Asking a pooled result with no `alternate` component, such as one assembled
 #' without [pool_ipw()], for the other reading raises an error of the same two
-#' classes with a `reason` of `NULL`, and the message says to pool the original
-#' results again with [pool_ipw()], which gives a result that carries both
-#' readings if both can be pooled.
+#' classes with a `reason` of `NULL`, and the message says that pooling the
+#' original results with [pool_ipw()] gives a result that carries both readings
+#' if both can be pooled.
 #'
 #' @param x An `ipw` or `ipw_pooled` object. These generics dispatch on this
 #'   argument.

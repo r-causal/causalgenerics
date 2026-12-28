@@ -769,7 +769,8 @@ check_pool_dots <- function(dots, call = sys.call(-1)) {
     paste0(
       "be empty, since every argument after `fits` is matched by name, but ",
       format_series(written),
-      " was passed"
+      if (length(dots) == 1L) " was" else " were",
+      " passed"
     ),
     call = call
   )

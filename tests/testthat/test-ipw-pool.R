@@ -1080,6 +1080,26 @@ test_that("pool_ipw() refuses arguments it has no name for", {
   expect_snapshot(error = TRUE, pool_ipw(fits, effect = "conditional"))
 })
 
+test_that("pool_ipw() names every argument it refuses in one sentence", {
+  # Two stray arguments are listed together, and the verb agrees with the list
+  # rather than with the last item in it, so the sentence reads as one about
+  # both arguments.
+  fits <- pool_binary_fits()
+
+  cnd <- tryCatch(
+    pool_ipw(fits, "conditional", dfcomm = 12),
+    causalgenerics_invalid_argument = identity
+  )
+
+  expect_identical(
+    conditionMessage(cnd),
+    paste0(
+      "`...` must be empty, since every argument after `fits` is matched by ",
+      "name, but an unnamed argument and `dfcomm` were passed."
+    )
+  )
+})
+
 # ---- Rubin's rules -----------------------------------------------------------
 
 test_that("pool_ipw() pools one effect by numbers that can be written down", {

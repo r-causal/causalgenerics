@@ -128,7 +128,7 @@
       Error:
       ! `exposure_type` was set to "binary", but `.exposure` cannot be treated that way.
       x A "binary" exposure takes exactly two observed values, and `.exposure` takes 3.
-      i Drop `exposure_type` to detect the type from the data, which reads `.exposure` as "categorical".
+      i Drop `exposure_type` to detect the type from the data instead; detection would treat `.exposure` as "categorical".
 
 # check_forced_type() refuses a continuous claim over a factor
 
@@ -138,7 +138,7 @@
       Error:
       ! `exposure_type` was set to "continuous", but `.exposure` cannot be treated that way.
       x A "continuous" exposure is numeric, and `.exposure` is a character vector.
-      i Drop `exposure_type` to detect the type from the data, which reads `.exposure` as "binary".
+      i Drop `exposure_type` to detect the type from the data instead; detection would treat `.exposure` as "binary".
 
 # check_forced_type() reports what detection would have read
 
@@ -148,7 +148,7 @@
       Error:
       ! `exposure_type` was set to "binary", but `.exposure` cannot be treated that way.
       x A "binary" exposure takes exactly two observed values, and `.exposure` takes 1.
-      i Drop `exposure_type` to detect the type from the data, which reads `.exposure` as "categorical".
+      i Drop `exposure_type` to detect the type from the data instead; detection would treat `.exposure` as "categorical".
 
 # check_forced_type() names the argument it was told to name
 
@@ -158,7 +158,7 @@
       Error:
       ! `exposure_type` was set to "binary", but `.exposures` cannot be treated that way.
       x A "binary" exposure takes exactly two observed values, and `.exposures` takes 3.
-      i Drop `exposure_type` to detect the type from the data, which reads `.exposures` as "categorical".
+      i Drop `exposure_type` to detect the type from the data instead; detection would treat `.exposures` as "categorical".
 
 # check_forced_type() names the function the caller called
 
@@ -168,7 +168,7 @@
       Error in `cg_wrap_forced()`:
       ! `exposure_type` was set to "binary", but `.exposure` cannot be treated that way.
       x A "binary" exposure takes exactly two observed values, and `.exposure` takes 3.
-      i Drop `exposure_type` to detect the type from the data, which reads `.exposure` as "categorical".
+      i Drop `exposure_type` to detect the type from the data instead; detection would treat `.exposure` as "categorical".
 
 # check_forced_type() refuses a type it does not know
 

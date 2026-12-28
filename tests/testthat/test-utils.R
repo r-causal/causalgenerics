@@ -66,24 +66,42 @@ test_that("stop_no_vcov() builds the documented condition", {
   # The field, which is what a handler reads to report which kind of object
   # carried no covariance without parsing the message for it.
   expect_identical(cnd$result, "ipw")
-  # The message names the object in backticks, joins the two clauses with a
-  # semicolon, and writes the attribute the contract is keyed to as code. It
-  # says "object" rather than "result" because the helper answers for a result
-  # and for a component model of one alike, and the sentence has to read
-  # correctly whichever of the two is named.
+  # The message names the object in backticks and says what is missing and
+  # where the fix belongs. For a result, that is the fitting package, which
+  # attaches the covariance as the `ipw_vcov` attribute.
   expect_identical(
     conditionMessage(cnd),
     paste0(
-      "This `ipw` object records no covariance to report; the package that ",
-      "produced it attaches one when it supports the `ipw_vcov` contract."
+      "This `ipw` result has no covariance of its effects to report; the ",
+      "package that produced it needs to attach one as the `ipw_vcov` ",
+      "attribute of its `estimates` frame."
     )
   )
   expect_identical(conditionCall(cnd), quote(refuse_vcov("ipw")))
 
-  # The name is interpolated rather than written into the sentence, which is
-  # what lets the component model name itself here too.
+  # The cause differs by class, so each one is worded for its own. A wrapped
+  # model has lost the attribute its constructor attached, and the fitting
+  # package has nothing more to attach.
   model_cnd <- tryCatch(refuse_vcov("ipw_model"), error = identity)
-  expect_match(conditionMessage(model_cnd), "ipw_model", fixed = TRUE)
+  expect_identical(
+    conditionMessage(model_cnd),
+    paste0(
+      "This `ipw_model` object has no covariance to report; it has the ",
+      "`ipw_model` class but has lost the `ipw_vcov` attribute that ",
+      "`new_ipw_model()` attaches."
+    )
+  )
+
+  # A pooled result is built by this package, so the message names the real
+  # cause: at least one of the results it pooled carried no covariance.
+  pooled_cnd <- tryCatch(refuse_vcov("ipw_pooled"), error = identity)
+  expect_identical(
+    conditionMessage(pooled_cnd),
+    paste0(
+      "This `ipw_pooled` result has no covariance to report, because at least ",
+      "one of the results it pooled had none."
+    )
+  )
 })
 
 test_that("stop_no_conditional_vcov() builds the documented condition", {
@@ -167,8 +185,8 @@ test_that("stop_conditional_vcov_mismatch() builds the documented condition", {
     paste0(
       "The conditional covariance is labeled \"theta1\", \"theta2\" and the ",
       "outcome model reports coefficients named \"(Intercept)\", \"z\"; the ",
-      "package that produced the result attaches the block labeled by ",
-      "coefficient name with `new_ipw_model()`."
+      "package that produced the result needs to label the matrix with the ",
+      "coefficient names when it attaches it with `new_ipw_model()`."
     )
   )
   expect_identical(conditionCall(cnd), quote(refuse_pairing()))
@@ -200,8 +218,8 @@ test_that("stop_conditional_vcov_mismatch() names coefficients that have none", 
     paste0(
       "The conditional covariance is labeled \"theta1\", \"theta2\" and the ",
       "outcome model reports unnamed coefficients; the package that produced ",
-      "the result attaches the block labeled by coefficient name with ",
-      "`new_ipw_model()`."
+      "the result needs to label the matrix with the coefficient names when it ",
+      "attaches it with `new_ipw_model()`."
     )
   )
 })
@@ -233,8 +251,8 @@ test_that("stop_conditional_vcov_mismatch() separates none from unnamed", {
     paste0(
       "The conditional covariance is labeled \"theta1\", \"theta2\" and the ",
       "outcome model reports no coefficients; the package that produced ",
-      "the result attaches the block labeled by coefficient name with ",
-      "`new_ipw_model()`."
+      "the result needs to label the matrix with the coefficient names when it ",
+      "attaches it with `new_ipw_model()`."
     )
   )
 
@@ -283,9 +301,9 @@ test_that("stop_conditional_vcov_mismatch() says a repeated name is the fault", 
     paste0(
       "The conditional covariance is labeled \"ab\", \"ab\", \"(Intercept)\" ",
       "and the outcome model reports coefficients named \"(Intercept)\", ",
-      "\"ab\", \"ab\"; the block is in another order, and a name two ",
-      "coefficients share does not say which of them a row of it belongs to, ",
-      "so the package that produced the result attaches the block in ",
+      "\"ab\", \"ab\"; the matrix is in a different order, and a name that ",
+      "two coefficients share does not say which of them a row belongs to, so ",
+      "the package that produced the result needs to attach the matrix in ",
       "coefficient order with `new_ipw_model()`."
     )
   )

@@ -534,10 +534,9 @@ check_ipw_readings <- function(readings, effects = NULL, call = sys.call(-1)) {
     stop_invalid_argument(
       "readings",
       paste0(
-        "include the reading the result records, since a result cannot record ",
-        "a reading it does not support, and this one records the ",
-        encodeString(effects, quote = '"'),
-        " reading"
+        "include the reading named by `effects`, since a result cannot present ",
+        "a reading it does not support, but `effects` is ",
+        encodeString(effects, quote = '"')
       ),
       call = call
     )

@@ -346,8 +346,8 @@ check_forced_type <- function(
       ),
       x = problem,
       i = paste0(
-        "Drop {.arg exposure_type} to detect the type from the data, which ",
-        "reads {.arg {arg}} as {.val {detected}}."
+        "Drop {.arg exposure_type} to detect the type from the data instead; ",
+        "detection would treat {.arg {arg}} as {.val {detected}}."
       )
     ),
     error_class = "causalgenerics_forced_exposure_type",

@@ -68,7 +68,7 @@
       pool_ipw(fits)
     Condition
       Error in `pool_ipw()`:
-      ! The presentation mode must be the same in every result, but they report "marginal" and "conditional".
+      ! The reading must be the same in every result, but they report "marginal" and "conditional".
 
 # pool_ipw() reports an unreadable stored mode against itself
 
@@ -148,7 +148,7 @@
       pooled <- pool_ipw(fits)
     Condition
       Warning in `pool_ipw()`:
-      No result reports the residual degrees of freedom of its complete-data analysis, so a large sample is assumed; pass `dfcom` to name the count the analyses were fitted with.
+      No result reports the residual degrees of freedom of its complete-data analysis, so a large sample is assumed; pass `dfcom` to give the complete-data degrees of freedom.
 
 # pool_ipw() refuses the conditional mode without corrected blocks
 
@@ -156,7 +156,7 @@
       pool_ipw(fits, effects = "conditional")
     Condition
       Error in `pool_ipw()`:
-      ! The conditional reading reports the covariance the joint estimation of the weights and the outcome implies, and this result's outcome model records none; the package that produced the result attaches one by wrapping the model with `new_ipw_model()`.
+      ! The conditional reading needs the covariance implied by the joint estimation of the weights and the outcome, and this result's outcome model has none; the package that produced the result can attach one by wrapping the model with `new_ipw_model()`.
 
 # pool_ipw() refuses results whose subgroups disagree
 

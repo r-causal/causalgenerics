@@ -20,7 +20,7 @@
       joint_exposure(qsmk = smoking_qsmk(), qsmk = smoking_exercise())
     Condition
       Error in `joint_exposure()`:
-      ! Both components of a joint exposure are named `qsmk`, so its cells would name that one treatment twice and nothing reading the declaration could tell which component a cell varies; give the two treatments distinct names.
+      ! Both components of a joint exposure are named `qsmk`, so the cell labels could not tell the two treatments apart; give the two treatments distinct names.
 
 # the constant-component refusal names the component
 
@@ -36,7 +36,7 @@
       joint_exposure(qsmk = smoking_qsmk(), exercise = with_na)
     Condition
       Error in `joint_exposure()`:
-      ! `exercise` admits a missing exposure, and an observation whose exposure is unknown falls in no cell of the crossing; drop or recover those observations, and any `NA` the component declares as a level, before declaring the joint exposure.
+      ! `exercise` has missing values, and an observation with an unknown exposure falls in no cell of the crossing; drop or recover those observations, and remove any `NA` level from the component, before declaring the joint exposure.
 
 # the declared-NA-level refusal states the contract
 
@@ -44,7 +44,7 @@
       joint_exposure(qsmk = c(0, 1, 0, 1), exercise = declared_na)
     Condition
       Error in `joint_exposure()`:
-      ! `exercise` admits a missing exposure, and an observation whose exposure is unknown falls in no cell of the crossing; drop or recover those observations, and any `NA` the component declares as a level, before declaring the joint exposure.
+      ! `exercise` has missing values, and an observation with an unknown exposure falls in no cell of the crossing; drop or recover those observations, and remove any `NA` level from the component, before declaring the joint exposure.
 
 # the empty-cell refusal names the cell and what it leaves unestimable
 

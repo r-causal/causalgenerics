@@ -75,7 +75,7 @@ pool_field_label <- function(field) {
     field,
     estimand = "The estimand",
     se_method = "The standard error method",
-    effects = "The presentation mode",
+    effects = "The reading",
     labels = "The effects reported",
     conf_level = "The confidence level",
     outcome_link = "The outcome model's link"
@@ -111,14 +111,14 @@ format_pool_value <- function(value) {
 # Join written items into a phrase rather than a list. `toString()` alone ends a
 # sentence on "they report "ate", "att"", which reads as though it had been cut
 # off; the conjunction is what makes the last item the last one.
-format_series <- function(x) {
+format_series <- function(x, conjunction = "and") {
   if (length(x) < 2L) {
     return(paste0(x, collapse = ""))
   }
   if (length(x) == 2L) {
-    return(paste(x, collapse = " and "))
+    return(paste(x, collapse = paste0(" ", conjunction, " ")))
   }
-  paste0(toString(x[-length(x)]), ", and ", x[[length(x)]])
+  paste0(toString(x[-length(x)]), ", ", conjunction, " ", x[[length(x)]])
 }
 
 # Signal that a conditional table was asked to exponentiate coefficients that
@@ -133,14 +133,22 @@ format_series <- function(x) {
 # the specific class in front of them is that. The keyed class stays so that a
 # handler written for anything wrong with this argument catches both, which is
 # what the specific-then-general shape means everywhere else here.
+#
+# The link is written as a property of the outcome model rather than as
+# something the models were fitted with, so the sentence reads correctly for
+# one result's outcome model and for the outcome models of a pooled set, which
+# all share one link.
 stop_exponentiate_link <- function(link, exponentiable, call = sys.call(-1)) {
   message <- paste0(
-    "`exponentiate` needs coefficients on a scale an exponential undoes, and ",
-    "the outcome models were fitted with the ",
+    "`exponentiate = TRUE` needs coefficients on a log scale, and the outcome ",
+    "model link is ",
     encodeString(link, quote = '"'),
-    " link, whose coefficients are not on one; only the ",
-    format_series(encodeString(exponentiable, quote = '"')),
-    " links exponentiate in the conditional reading."
+    "; in the conditional reading, only coefficients from a ",
+    format_series(
+      encodeString(exponentiable, quote = '"'),
+      conjunction = "or"
+    ),
+    " link can be exponentiated."
   )
   stop(errorCondition(
     message,
@@ -167,8 +175,8 @@ warn_pool_large_sample <- function(call = sys.call(-1)) {
   warning(warningCondition(
     paste0(
       "No result reports the residual degrees of freedom of its complete-data ",
-      "analysis, so a large sample is assumed; pass `dfcom` to name the count ",
-      "the analyses were fitted with."
+      "analysis, so a large sample is assumed; pass `dfcom` to give the ",
+      "complete-data degrees of freedom."
     ),
     class = "causalgenerics_pool_large_sample",
     call = call
@@ -178,17 +186,31 @@ warn_pool_large_sample <- function(call = sys.call(-1)) {
 # Signal that an object records no covariance to report. The classes follow
 # `stop_no_method()`: one keyed to the class of the object, for tests and for
 # handlers that care about one kind of object, and one general class for callers
-# that want any missing covariance. The helper answers for a result and for a
-# component model of one alike, so the message names the object rather than the
-# result and points at the `ipw_vcov` contract both of them carry a covariance
-# under. There is no fallback to offer, since the standard errors a result
-# stores give the diagonal of that matrix and say nothing about the rest of it.
+# that want any missing covariance. The helper answers for a result, for a
+# component model of one, and for a pooled result, and the cause differs for
+# each, so the message is worded per class: a result's fitting package attached
+# no `ipw_vcov` attribute, a wrapped model lost the one its constructor
+# attached, and a pooled result had at least one input with none. There is no
+# fallback to offer, since the standard errors a result stores give the
+# diagonal of that matrix and say nothing about the rest of it.
 stop_no_vcov <- function(result, call = sys.call(-1)) {
-  message <- paste0(
-    "This `",
+  message <- switch(
     result,
-    "` object records no covariance to report; the package that produced it ",
-    "attaches one when it supports the `ipw_vcov` contract."
+    ipw = paste0(
+      "This `ipw` result has no covariance of its effects to report; the ",
+      "package that produced it needs to attach one as the `ipw_vcov` ",
+      "attribute of its `estimates` frame."
+    ),
+    ipw_model = paste0(
+      "This `ipw_model` object has no covariance to report; it has the ",
+      "`ipw_model` class but has lost the `ipw_vcov` attribute that ",
+      "`new_ipw_model()` attaches."
+    ),
+    ipw_pooled = paste0(
+      "This `ipw_pooled` result has no covariance to report, because at least ",
+      "one of the results it pooled had none."
+    ),
+    paste0("This `", result, "` object has no covariance to report.")
   )
   stop(errorCondition(
     message,
@@ -212,9 +234,9 @@ stop_no_vcov <- function(result, call = sys.call(-1)) {
 # is not the covariance of the two-step estimator.
 stop_no_conditional_vcov <- function(call = sys.call(-1)) {
   message <- paste0(
-    "The conditional reading reports the covariance the joint estimation of ",
-    "the weights and the outcome implies, and this result's outcome model ",
-    "records none; the package that produced the result attaches one by ",
+    "The conditional reading needs the covariance implied by the joint ",
+    "estimation of the weights and the outcome, and this result's outcome ",
+    "model has none; the package that produced the result can attach one by ",
     "wrapping the model with `new_ipw_model()`."
   )
   stop(errorCondition(
@@ -296,7 +318,7 @@ stop_unsupported_reading <- function(
 # was tried and could not be pooled has a reason recorded, and it is repeated
 # here verbatim rather than paraphrased: it is the refusal the same request would
 # have raised at pooling time, and a second wording of it would be a second thing
-# to keep true. A result stored before both readings were kept has no reason to
+# to keep true. A pooled result with no `alternate` component has no reason to
 # report, and what its caller has to do is pool the results again rather than
 # change how they were fitted.
 stop_pool_missing_surface <- function(effects, reason, call = sys.call(-1)) {
@@ -304,9 +326,8 @@ stop_pool_missing_surface <- function(effects, reason, call = sys.call(-1)) {
     paste0(
       "This pooled result carries no ",
       effects,
-      " reading: it was pooled before both readings were kept, so there is ",
-      "nothing recorded to present; pooling the results again gives a result ",
-      "that carries both."
+      " reading, and nothing records why; pool the results again with ",
+      "`pool_ipw()` to get a result that carries both readings."
     )
   } else {
     paste0(
@@ -374,15 +395,15 @@ stop_conditional_vcov_mismatch <- function(
   }
   remedy <- if (duplicated_names) {
     paste0(
-      "; the block is in another order, and a name two coefficients share does ",
-      "not say which of them a row of it belongs to, so the package that ",
-      "produced the result attaches the block in coefficient order with ",
-      "`new_ipw_model()`."
+      "; the matrix is in a different order, and a name that two coefficients ",
+      "share does not say which of them a row belongs to, so the package that ",
+      "produced the result needs to attach the matrix in coefficient order ",
+      "with `new_ipw_model()`."
     )
   } else {
     paste0(
-      "; the package that produced the result attaches the block labeled by ",
-      "coefficient name with `new_ipw_model()`."
+      "; the package that produced the result needs to label the matrix with ",
+      "the coefficient names when it attaches it with `new_ipw_model()`."
     )
   }
   message <- paste0(
@@ -460,9 +481,8 @@ stop_joint_exposure_shared_name <- function(component, call = sys.call(-1)) {
   message <- paste0(
     "Both components of a joint exposure are named `",
     component,
-    "`, so its cells would name that one treatment twice and nothing reading ",
-    "the declaration could tell which component a cell varies; give the two ",
-    "treatments distinct names."
+    "`, so the cell labels could not tell the two treatments apart; give the ",
+    "two treatments distinct names."
   )
   stop(errorCondition(
     message,
@@ -512,10 +532,10 @@ stop_joint_exposure_missing_value <- function(component, call = sys.call(-1)) {
   message <- paste0(
     "`",
     component,
-    "` admits a missing exposure, and an observation whose exposure is unknown ",
-    "falls in no cell of the crossing; drop or recover those observations, and ",
-    "any `NA` the component declares as a level, before declaring the joint ",
-    "exposure."
+    "` has missing values or an `NA` level, and an observation with an ",
+    "unknown exposure falls in no cell of the crossing; drop or recover those ",
+    "observations, and remove any `NA` level from the component, before ",
+    "declaring the joint exposure."
   )
   stop(errorCondition(
     message,
@@ -581,12 +601,18 @@ warn_joint_exposure_incompatible_metadata <- function(call = sys.call(-1)) {
 # crossing. The type is a field as well as part of the sentence, since a handler
 # that reports the combine reports what it was combined with.
 warn_joint_exposure_foreign_type <- function(type, call = sys.call(-1)) {
+  other <- if (identical(type, "factor")) {
+    "plain factor"
+  } else {
+    paste(type, "vector")
+  }
   warning(warningCondition(
     paste0(
-      "A joint exposure combines with a ",
-      type,
-      " vector only by giving up its crossing, because the other side declares ",
-      "none; the result carries the cell labels and nothing about the two ",
+      "Combining a joint exposure with a ",
+      other,
+      " drops its crossing, because the ",
+      other,
+      " declares none; the result keeps the cell labels but not the two ",
       "treatments they cross."
     ),
     type = type,

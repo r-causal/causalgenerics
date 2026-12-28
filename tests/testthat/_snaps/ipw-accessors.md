@@ -4,7 +4,7 @@
       vcov(res)
     Condition
       Error in `vcov.ipw()`:
-      ! This `ipw` object records no covariance to report; the package that produced it attaches one when it supports the `ipw_vcov` contract.
+      ! This `ipw` result has no covariance of its effects to report; the package that produced it needs to attach one as the `ipw_vcov` attribute of its `estimates` frame.
 
 # confint() errors on labels the result does not have
 
@@ -44,7 +44,7 @@
       vcov(res)
     Condition
       Error in `vcov.ipw()`:
-      ! The conditional covariance is labeled "theta1", "theta2" and the outcome model reports coefficients named "(Intercept)", "z"; the package that produced the result attaches the block labeled by coefficient name with `new_ipw_model()`.
+      ! The conditional covariance is labeled "theta1", "theta2" and the outcome model reports coefficients named "(Intercept)", "z"; the package that produced the result needs to label the matrix with the coefficient names when it attaches it with `new_ipw_model()`.
 
 # vcov() says a conditional outcome model reports no coefficients
 
@@ -52,7 +52,7 @@
       vcov(bare)
     Condition
       Error in `vcov.ipw()`:
-      ! The conditional covariance is labeled "(Intercept)", "z" and the outcome model reports no coefficients; the package that produced the result attaches the block labeled by coefficient name with `new_ipw_model()`.
+      ! The conditional covariance is labeled "(Intercept)", "z" and the outcome model reports no coefficients; the package that produced the result needs to label the matrix with the coefficient names when it attaches it with `new_ipw_model()`.
 
 # vcov() refuses to reorder a conditional block whose labels repeat
 
@@ -60,7 +60,7 @@
       vcov(res)
     Condition
       Error in `vcov.ipw()`:
-      ! The conditional covariance is labeled "ab", "ab", "(Intercept)" and the outcome model reports coefficients named "(Intercept)", "ab", "ab"; the block is in another order, and a name two coefficients share does not say which of them a row of it belongs to, so the package that produced the result attaches the block in coefficient order with `new_ipw_model()`.
+      ! The conditional covariance is labeled "ab", "ab", "(Intercept)" and the outcome model reports coefficients named "(Intercept)", "ab", "ab"; the matrix is in a different order, and a name that two coefficients share does not say which of them a row belongs to, so the package that produced the result needs to attach the matrix in coefficient order with `new_ipw_model()`.
 
 # vcov() refuses the conditional mode without a corrected block
 
@@ -68,7 +68,7 @@
       vcov(res)
     Condition
       Error in `vcov.ipw()`:
-      ! The conditional reading reports the covariance the joint estimation of the weights and the outcome implies, and this result's outcome model records none; the package that produced the result attaches one by wrapping the model with `new_ipw_model()`.
+      ! The conditional reading needs the covariance implied by the joint estimation of the weights and the outcome, and this result's outcome model has none; the package that produced the result can attach one by wrapping the model with `new_ipw_model()`.
 
 # confint() refuses a conditional parm the outcome model lacks
 
@@ -84,7 +84,7 @@
       confint(res)
     Condition
       Error in `confint.ipw()`:
-      ! The conditional reading reports the covariance the joint estimation of the weights and the outcome implies, and this result's outcome model records none; the package that produced the result attaches one by wrapping the model with `new_ipw_model()`.
+      ! The conditional reading needs the covariance implied by the joint estimation of the weights and the outcome, and this result's outcome model has none; the package that produced the result can attach one by wrapping the model with `new_ipw_model()`.
 
 # the accessors refuse an effects argument that is not a reading
 

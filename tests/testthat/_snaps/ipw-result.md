@@ -36,7 +36,7 @@
       ipw_with_readings("marginal", effects = "conditional")
     Condition
       Error in `new_ipw()`:
-      ! `readings` must include the reading the result records, since a result cannot record a reading it does not support, and this one records the "conditional" reading.
+      ! `readings` must include the reading named by `effects`, since a result cannot present a reading it does not support, but `effects` is "conditional".
 
 # new_ipw() refuses estimates that are not a data frame
 
@@ -44,7 +44,7 @@
       ipw_result(as.list(binary_estimates()))
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must be a data frame of effect estimates, since every surface of a result reports from its rows and its columns, but it is <list>.
+      ! `estimates` must be a data frame of effect estimates, but it is <list>.
 
 # new_ipw() refuses an estimates frame that names no effects
 
@@ -60,7 +60,7 @@
       ipw_result(numeric_effect_estimates())
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name its effects in a character or factor `effect` column, since the labels a row is keyed by are read off it as strings, but the column this frame carries is <integer>.
+      ! `estimates` must name its effects in a character or factor `effect` column, since row labels are built from it, but this frame's `effect` column is <integer>.
 
 # new_ipw() refuses an effect column that leaves a row unnamed
 
@@ -68,7 +68,7 @@
       ipw_result(unnamed_effect_estimates(1L))
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name a measure in every row of its `effect` column, but 1 row records none.
+      ! `estimates` must name a measure in every row of its `effect` column, but 1 row is missing one.
 
 ---
 
@@ -76,7 +76,7 @@
       ipw_result(unnamed_effect_estimates(2L))
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name a measure in every row of its `effect` column, but 2 rows record none.
+      ! `estimates` must name a measure in every row of its `effect` column, but 2 rows are missing one.
 
 ---
 
@@ -84,7 +84,7 @@
       ipw_result(factor_unnamed_effect_estimates())
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name a measure in every row of its `effect` column, but 1 row records none.
+      ! `estimates` must name a measure in every row of its `effect` column, but 1 row is missing one.
 
 # print() summarizes a binary-exposure result
 
@@ -225,9 +225,9 @@
       (Intercept)  -0.8473
       z             1.6946
       
-      Standard errors are not reported: this result's outcome model records
-      no covariance from the joint estimation of the weights and the outcome.
-      The package that produced it attaches one by wrapping the model with
+      Standard errors are not reported: this result's outcome model has no
+      covariance from the joint estimation of the weights and the outcome.
+      The package that produced it can attach one by wrapping the model with
       `new_ipw_model()`.
 
 # print() says a conditional result has no coefficients to tabulate
@@ -311,7 +311,7 @@
       as.data.frame(res, exponentiate = TRUE)
     Condition
       Error in `as.data.frame.ipw()`:
-      ! `exponentiate` needs coefficients on a scale an exponential undoes, and the outcome models were fitted with the "identity" link, whose coefficients are not on one; only the "logit" and "log" links exponentiate in the conditional reading.
+      ! `exponentiate = TRUE` needs coefficients on a log scale, and the outcome model link is "identity"; in the conditional reading, only coefficients from a "logit" or "log" link can be exponentiated.
 
 # as.data.frame() refuses a conditional reading with no block
 
@@ -319,7 +319,7 @@
       as.data.frame(res)
     Condition
       Error in `as.data.frame.ipw()`:
-      ! The conditional reading reports the covariance the joint estimation of the weights and the outcome implies, and this result's outcome model records none; the package that produced the result attaches one by wrapping the model with `new_ipw_model()`.
+      ! The conditional reading needs the covariance implied by the joint estimation of the weights and the outcome, and this result's outcome model has none; the package that produced the result can attach one by wrapping the model with `new_ipw_model()`.
 
 # as.data.frame() refuses a reading the result does not support
 
@@ -405,7 +405,7 @@
       ipw_result(factor_group_estimates())
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name its subgroups in a character `group` column, since a group is written as a "var = value" string, but the column this frame carries is <factor>.
+      ! `estimates` must name its subgroups in a character `group` column, since a group is written as a "var = value" string, but this frame's `group` column is <factor>.
 
 # new_ipw() refuses a group column that leaves a row unnamed
 
@@ -413,7 +413,7 @@
       ipw_result(unnamed_group_estimates(1L))
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name a subgroup in every row of its `group` column, but 1 row records none.
+      ! `estimates` must name a subgroup in every row of its `group` column, but 1 row is missing one.
 
 ---
 
@@ -421,5 +421,5 @@
       ipw_result(unnamed_group_estimates(2L))
     Condition
       Error in `new_ipw()`:
-      ! `estimates` must name a subgroup in every row of its `group` column, but 2 rows record none.
+      ! `estimates` must name a subgroup in every row of its `group` column, but 2 rows are missing one.
 

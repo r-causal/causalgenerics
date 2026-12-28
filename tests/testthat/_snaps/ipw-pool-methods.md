@@ -95,7 +95,7 @@
       as.data.frame(res, exponentiate = TRUE)
     Condition
       Error in `as.data.frame.ipw_pooled()`:
-      ! `exponentiate` needs coefficients on a scale an exponential undoes, and the outcome models were fitted with the "identity" link, whose coefficients are not on one; only the "logit" and "log" links exponentiate in the conditional reading.
+      ! `exponentiate = TRUE` needs coefficients on a log scale, and the outcome model link is "identity"; in the conditional reading, only coefficients from a "logit" or "log" link can be exponentiated.
 
 # print() keys pooled rows by the effect and the group
 

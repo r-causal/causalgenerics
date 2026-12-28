@@ -561,9 +561,9 @@ print_conditional_estimates <- function(model) {
     # Printed rather than signalled, so that it travels with the output a caller
     # captures and stays beside the table it qualifies.
     cat(
-      "Standard errors are not reported: this result's outcome model records\n",
-      "no covariance from the joint estimation of the weights and the outcome.\n",
-      "The package that produced it attaches one by wrapping the model with\n",
+      "Standard errors are not reported: this result's outcome model has no\n",
+      "covariance from the joint estimation of the weights and the outcome.\n",
+      "The package that produced it can attach one by wrapping the model with\n",
       "`new_ipw_model()`.\n",
       sep = ""
     )
@@ -1300,8 +1300,7 @@ check_estimates_effect <- function(estimates, call = sys.call(-1)) {
     stop_invalid_argument(
       "estimates",
       paste0(
-        "be a data frame of effect estimates, since every surface of a result ",
-        "reports from its rows and its columns, but it is <",
+        "be a data frame of effect estimates, but it is <",
         class(estimates)[[1L]],
         ">"
       ),
@@ -1325,9 +1324,8 @@ check_estimates_effect <- function(estimates, call = sys.call(-1)) {
     stop_invalid_argument(
       "estimates",
       paste0(
-        "name its effects in a character or factor `effect` column, since the ",
-        "labels a row is keyed by are read off it as strings, but the column ",
-        "this frame carries is <",
+        "name its effects in a character or factor `effect` column, since row ",
+        "labels are built from it, but this frame's `effect` column is <",
         class(effect)[[1L]],
         ">"
       ),
@@ -1342,7 +1340,7 @@ check_estimates_effect <- function(estimates, call = sys.call(-1)) {
       paste0(
         "name a measure in every row of its `effect` column, but ",
         unnamed,
-        if (unnamed == 1L) " row records none" else " rows record none"
+        if (unnamed == 1L) " row is missing one" else " rows are missing one"
       ),
       call = call
     )
@@ -1392,8 +1390,8 @@ check_estimates_group <- function(estimates, call = sys.call(-1)) {
       "estimates",
       paste0(
         "name its subgroups in a character `group` column, since a group is ",
-        "written as a \"var = value\" string, but the column this frame ",
-        "carries is <",
+        "written as a \"var = value\" string, but this frame's `group` column ",
+        "is <",
         class(group)[[1L]],
         ">"
       ),
@@ -1408,7 +1406,7 @@ check_estimates_group <- function(estimates, call = sys.call(-1)) {
       paste0(
         "name a subgroup in every row of its `group` column, but ",
         unnamed,
-        if (unnamed == 1L) " row records none" else " rows record none"
+        if (unnamed == 1L) " row is missing one" else " rows are missing one"
       ),
       call = call
     )

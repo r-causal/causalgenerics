@@ -24,9 +24,9 @@ of the same type as its input. \code{has_two_levels()} and \code{is_categorical(
 each return a single logical value.
 }
 \description{
-The three checks \code{\link[=detect_exposure_type]{detect_exposure_type()}} builds its classification from.
-They are exported so that a package making its own decision from the same
-facts computes them the same way.
+These are the three checks that \code{\link[=detect_exposure_type]{detect_exposure_type()}} classifies an
+exposure from. They are exported so that a package that classifies exposures
+itself computes them the same way.
 
 \code{observed_values()} returns the distinct values a vector takes.
 \code{has_two_levels()} reports whether there are exactly two of them.

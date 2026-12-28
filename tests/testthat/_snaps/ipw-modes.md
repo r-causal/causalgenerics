@@ -44,7 +44,7 @@
       as_conditional(legacy)
     Condition
       Error in `as_conditional.ipw_pooled()`:
-      ! This pooled result carries no conditional reading. To get a result that carries both readings, pool the original results with `pool_ipw()`.
+      ! This pooled result carries no conditional reading. Pooling the original results again with `pool_ipw()` gives a result that carries both readings, if both can be pooled.
 
 # the no-method error names the generic and the class
 

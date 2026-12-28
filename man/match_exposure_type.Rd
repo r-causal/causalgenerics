@@ -56,10 +56,8 @@ unrecognized value instead, by \code{\link[rlang:arg_match]{rlang::arg_match()}}
 and suggests the nearest one. Both errors report the environment given in
 \code{call}, so a consumer package names its own function rather than this one.
 
-A detected type that is not in \code{valid_types} gets the same error as a
-declared one, so naming a type and leaving it to detection give the same
-answer, and a caller cannot get further into a function by leaving the type
-off.
+A detected type that is not in \code{valid_types} raises the same error as a
+declared one, so leaving the type off does not get a caller past the check.
 
 A declared type that the function supports is returned as it is. The data are
 not consulted and nothing is announced: the declaration is how the caller

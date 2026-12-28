@@ -132,10 +132,8 @@ detect_exposure_type <- function(
 #' and suggests the nearest one. Both errors report the environment given in
 #' `call`, so a consumer package names its own function rather than this one.
 #'
-#' A detected type that is not in `valid_types` gets the same error as a
-#' declared one, so naming a type and leaving it to detection give the same
-#' answer, and a caller cannot get further into a function by leaving the type
-#' off.
+#' A detected type that is not in `valid_types` raises the same error as a
+#' declared one, so leaving the type off does not get a caller past the check.
 #'
 #' A declared type that the function supports is returned as it is. The data are
 #' not consulted and nothing is announced: the declaration is how the caller
@@ -357,9 +355,9 @@ check_forced_type <- function(
 #' Read the values an exposure takes
 #'
 #' @description
-#' The three checks [detect_exposure_type()] builds its classification from.
-#' They are exported so that a package making its own decision from the same
-#' facts computes them the same way.
+#' These are the three checks that [detect_exposure_type()] classifies an
+#' exposure from. They are exported so that a package that classifies exposures
+#' itself computes them the same way.
 #'
 #' `observed_values()` returns the distinct values a vector takes.
 #' `has_two_levels()` reports whether there are exactly two of them.

@@ -120,10 +120,12 @@ directly.
 An error while pooling the reading the call names stops the call. An error
 while pooling the other reading does not, since the set still has one valid
 reading and nothing is wrong with the one the caller asked for: \code{alternate}
-records that reading and the error it raised, and asking the result for it
-later raises the same error with the same message. The most common case is a
-set of results whose outcome models carry no corrected covariance, which the
-conditional reading is pooled from.
+records that reading and the message of the error it raised. Asking the
+result for that reading later raises an error of class
+\code{causalgenerics_pool_missing_surface} whose message repeats the original
+one, as \code{\link[=as_marginal]{as_marginal()}} describes. The most common case is a set of results
+whose outcome models carry no corrected covariance, which the conditional
+reading is pooled from.
 
 The readings each result supports are checked before anything is pooled, so
 a set whose results support one reading pools only that one. Naming the
@@ -171,10 +173,10 @@ about travels on the condition under \code{field}, and the differing values unde
 
 Those requirements are not all of one kind. The estimand, the standard error
 method, and the outcome model link describe the results rather than a reading
-of them, and so does the reading they present when \code{effects} is \code{NULL}; a
-disagreement about any of those refuses the call. Which effects a
-result reports and what level it reported them at are properties of one
-reading of it, and those requirements bind the reading being pooled: a
+of them, and so does the reading they present when \code{effects} is \code{NULL}. If
+the results disagree about any of those, \code{pool_ipw()} raises an error. Which
+effects a result reports and what level it reported them at are properties
+of one reading of it, and those requirements bind the reading being pooled: a
 disagreement confined to the reading the call did not name is recorded on
 \code{alternate} as the reason that reading could not be pooled rather than
 refused.
@@ -301,7 +303,8 @@ pooled$pooling[c("effect", "ubar", "b", "fmi")]
 # The complete-data count the adjustment used, read off the outcome models.
 pooled$dfcom
 
-# Naming one settles it directly, and the pooled degrees of freedom change.
+# Supplying `dfcom` replaces that count, and the pooled degrees of freedom
+# change with it.
 pool_ipw(fits, dfcom = 500)$estimates$df
 
 # The ratio effect stays on the log scale it was estimated on.

@@ -98,10 +98,10 @@
 #' On a marginal table `exponentiate = TRUE` means what it means for an unpooled
 #' result. The rows labeled `log(rr)` and `log(or)` are matched exactly, their
 #' estimate and their bounds move to the natural scale, and the two terms are
-#' relabeled `rr` and `or`. The interval is computed before the
-#' transformation, so a rebuilt bound is a t half width on the log scale added
-#' to an estimate on the log scale and then exponentiated. The standard error,
-#' the statistic, and the p-value describe the log scale and stay there, and the
+#' relabeled `rr` and `or`. The interval is computed before the transformation:
+#' each bound is the estimate on the log scale minus or plus the t half width on
+#' the log scale, exponentiated. The standard error, the statistic, and the
+#' p-value describe the log scale and stay there, and the
 #' `ipw_vcov` attribute is dropped rather than carried, since it describes the
 #' log-scale estimates rather than the exponentiated ones in the table.
 #'
@@ -114,9 +114,9 @@
 #' `log` link, which is a risk ratio for a binary outcome and a rate ratio for a
 #' count. A product (interaction) term exponentiates to a ratio of two such
 #' ratios, and the intercept to the odds, or the mean, at the reference values
-#' of the predictors. Every estimate moves and no term is relabeled, since the
-#' terms are coefficient names and a coefficient does not
-#' change its name with the scale its estimate is reported on. Every other link
+#' of the predictors. Every estimate is exponentiated and no term is relabeled,
+#' since the terms are coefficient names and a coefficient does not change its
+#' name with the scale its estimate is reported on. Every other link
 #' raises an error of class `causalgenerics_exponentiate_link`, and of the
 #' classes `causalgenerics_invalid_argument_exponentiate` and
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients

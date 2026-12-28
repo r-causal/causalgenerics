@@ -100,7 +100,8 @@ only code that calls the package directly.
   covariance nor a robust covariance that treats the weights as fixed is the
   covariance of the two-step estimator. Every other generic still uses the
   model's own method. For the conditional reading, both dimnames of the matrix
-  must be the outcome model's coefficient names, in any order; a matrix whose
+  must be the outcome model's coefficient names, in any order, or in
+  coefficient order when a coefficient name is repeated; a matrix whose
   dimnames cannot be matched to them is refused with an error of class
   `causalgenerics_conditional_vcov_mismatch`.
 

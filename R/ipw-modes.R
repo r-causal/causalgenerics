@@ -35,7 +35,8 @@
 #' A result supports both readings unless the package that built it said
 #' otherwise. On such a result neither method errors, selecting a reading twice
 #' gives what selecting it once gave, and a result taken to the other reading
-#' and back is the result that went in.
+#' and back is the result that went in. The one exception is a result built
+#' with causalgenerics 0.1.0, described below.
 #'
 #' A result that supports one reading is refused the other rather than moved to
 #' it. The `readings` field says which ones a result can present, and a fitting
@@ -50,7 +51,9 @@
 #'
 #' A result built with causalgenerics 0.1.0 has six fields rather than eight. It
 #' is treated as presenting the marginal reading, which is what every method
-#' produced then, and as supporting both readings.
+#' produced then, and as supporting both readings. Taken to the other reading
+#' and back, it comes back with its six fields unchanged and an `effects` field
+#' added that records the marginal reading.
 #'
 #' The generics live here for the reason `print()` does. Two packages each
 #' registering `as_conditional.ipw()` would collide in the shared S3 method
@@ -80,14 +83,16 @@
 #' `causalgenerics_pool_missing_surface_marginal` or
 #' `causalgenerics_pool_missing_surface_conditional`, and of the general class
 #' `causalgenerics_pool_missing_surface`. That condition carries the reading
-#' under `effects` and, under `reason`, the error that reading raised when it
-#' was pooled, which is the same wording the caller would have seen from
-#' [pool_ipw()] had they asked for it there.
+#' under `effects` and, under `reason`, the message of the error that reading
+#' raised when it was pooled. The caller would have seen the same message from
+#' [pool_ipw()] had they asked for that reading there, and the message of the
+#' new error repeats it after a sentence saying the reading is missing.
 #'
 #' Asking a pooled result with no `alternate` component, such as one assembled
 #' without [pool_ipw()], for the other reading raises an error of the same two
-#' classes with a `reason` of `NULL`, and the message says to pool the results
-#' with [pool_ipw()] to get a result that carries both readings.
+#' classes with a `reason` of `NULL`, and the message says to pool the original
+#' results again with [pool_ipw()], which gives a result that carries both
+#' readings if both can be pooled.
 #'
 #' @param x An `ipw` or `ipw_pooled` object. These generics dispatch on this
 #'   argument.
@@ -239,9 +244,9 @@ as_conditional.default <- function(x, ...) {
 #' Unlike the methods on `ipw`, these cannot be total. A reading that could not
 #' be pooled is recorded as unavailable, and a result with no `alternate`
 #' component has nothing recorded for the other reading; both are refused here
-#' rather than answered with a surface the result does not hold. The recorded reason is the
-#' refusal the same request raised at pooling time, so it is passed on as it
-#' stands.
+#' rather than answered with a surface the result does not hold. The recorded
+#' reason is the message of the refusal the same request raised at pooling
+#' time, so it is passed on as it stands.
 #'
 #' @param x An `ipw_pooled` object.
 #' @param effects The reading to present.

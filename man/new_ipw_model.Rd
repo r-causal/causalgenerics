@@ -64,14 +64,17 @@ it.
 The constructor requires dimnames on both margins of \code{vcov} and checks that
 they are present rather than what they say, since only the fitting package
 knows which block of its stacked covariance belongs to which model. The
-conditional reading of an \code{\link[=ipw]{ipw()}} result is stricter: the matrix is
-matched to the outcome model's coefficients by name, so both margins must carry
-exactly \code{names(coef(model))}, in any order. A matrix labeled otherwise is
-refused, with an error of class \code{causalgenerics_conditional_vcov_mismatch},
-when \code{\link[=ipw-accessors]{vcov()}}, \code{\link[=ipw-accessors]{confint()}},
-\code{as.data.frame()}, or \code{print()} is asked for that reading, and by
-\code{\link[=pool_ipw]{pool_ipw()}} when it pools that reading; when the call names the other
-reading, \code{\link[=pool_ipw]{pool_ipw()}} records the error under \code{alternate} instead. A method
+conditional reading of an \code{\link[=ipw]{ipw()}} result is stricter: the matrix is matched
+to the outcome model's coefficients by name, so both margins must carry
+exactly \code{names(coef(model))}. They can be in any order unless a coefficient
+name is repeated, in which case they must be in coefficient order, since a
+repeated name does not say which coefficient a row belongs to. A matrix
+labeled otherwise is refused, with an error of class
+\code{causalgenerics_conditional_vcov_mismatch}, when \code{\link[=ipw-accessors]{vcov()}},
+\code{\link[=ipw-accessors]{confint()}}, \code{as.data.frame()}, or \code{print()} is asked for
+that reading, and by \code{\link[=pool_ipw]{pool_ipw()}} when it pools that reading; when the call
+names the other reading, \code{\link[=pool_ipw]{pool_ipw()}} records the error's message under
+\code{alternate} instead. A method
 whose estimating equations name the outcome parameters differently should
 rename the matrix to the coefficient names before wrapping the outcome model.
 }

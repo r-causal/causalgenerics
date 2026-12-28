@@ -89,9 +89,9 @@
 #' `log` link, which is a risk ratio for a binary outcome and a rate ratio for a
 #' count. A product (interaction) term exponentiates to a ratio of two such
 #' ratios, and the intercept to the odds, or the mean, at the reference values
-#' of the predictors. Every estimate moves and no term is relabeled, since a
-#' coefficient name names the term rather than the scale its estimate is
-#' reported on. Every other link raises an error of class
+#' of the predictors. Every estimate is exponentiated and no term is relabeled,
+#' since a coefficient name names the term rather than the scale its estimate
+#' is reported on. Every other link raises an error of class
 #' `causalgenerics_exponentiate_link`, and of the classes
 #' `causalgenerics_invalid_argument_exponentiate` and
 #' `causalgenerics_invalid_argument`, rather than exponentiating coefficients
@@ -173,8 +173,9 @@
 #' [`vcov()`][ipw-accessors] reads that attribute and raises an error when it is
 #' absent, so a method that has no covariance to report attaches none rather
 #' than a substitute: the standard errors in `estimates` give the diagonal of
-#' the matrix and say nothing about the off-diagonal entries, which are not zero
-#' for effects estimated from the same weighted means.
+#' the matrix and say nothing about the off-diagonal entries, which are
+#' generally not zero, since the effects are estimated from the same weighted
+#' means.
 #'
 #' @param estimand The causal estimand the method targeted, such as `"ate"` or
 #'   `"att"`.

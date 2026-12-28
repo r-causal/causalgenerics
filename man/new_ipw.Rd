@@ -256,9 +256,9 @@ predictor is an odds ratio under a \code{logit} link and a ratio of means under 
 \code{log} link, which is a risk ratio for a binary outcome and a rate ratio for a
 count. A product (interaction) term exponentiates to a ratio of two such
 ratios, and the intercept to the odds, or the mean, at the reference values
-of the predictors. Every estimate moves and no term is relabeled, since a
-coefficient name names the term rather than the scale its estimate is
-reported on. Every other link raises an error of class
+of the predictors. Every estimate is exponentiated and no term is relabeled,
+since a coefficient name names the term rather than the scale its estimate
+is reported on. Every other link raises an error of class
 \code{causalgenerics_exponentiate_link}, and of the classes
 \code{causalgenerics_invalid_argument_exponentiate} and
 \code{causalgenerics_invalid_argument}, rather than exponentiating coefficients
@@ -338,8 +338,9 @@ and whose dimnames on both margins are the effect labels above.
 \code{\link[=ipw-accessors]{vcov()}} reads that attribute and raises an error when it is
 absent, so a method that has no covariance to report attaches none rather
 than a substitute: the standard errors in \code{estimates} give the diagonal of
-the matrix and say nothing about the off-diagonal entries, which are not zero
-for effects estimated from the same weighted means.
+the matrix and say nothing about the off-diagonal entries, which are
+generally not zero, since the effects are estimated from the same weighted
+means.
 }
 
 \examples{

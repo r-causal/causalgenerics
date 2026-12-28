@@ -36,12 +36,11 @@
 #' the prototype with a constructor call on metadata the two vectors might not
 #' share, so when the estimands differ, that call is not run.
 #'
-#' The caller decides what condition, if any, to signal. This function signals
-#' nothing of its own: `on_downgrade()` runs exactly once when the estimands
-#' differ, and whatever it signals reaches the user unchanged. Each concrete
-#' class chooses the class of that condition, and whether to signal one at all,
-#' so choosing for them here would break the classes that already signal their
-#' own.
+#' This function signals nothing itself. When the estimands differ, it calls
+#' `on_downgrade()` exactly once, and whatever that signals reaches the user
+#' unchanged. Whether to signal a condition, and of what class, is up to each
+#' concrete class, and a condition chosen here would break the classes that
+#' already signal their own.
 #'
 #' The helper covers one pairing and one rule, because that is all the concrete
 #' classes have in common. A class that checks nothing beyond the estimand can

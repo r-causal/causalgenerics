@@ -326,8 +326,8 @@ stop_pool_missing_surface <- function(effects, reason, call = sys.call(-1)) {
     paste0(
       "This pooled result carries no ",
       effects,
-      " reading. To get a result that carries both readings, pool the original ",
-      "results with `pool_ipw()`."
+      " reading. Pooling the original results again with `pool_ipw()` gives ",
+      "a result that carries both readings, if both can be pooled."
     )
   } else {
     paste0(

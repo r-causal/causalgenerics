@@ -124,6 +124,6 @@ aipw(wt_mod, outcome_mod)
 }
 \seealso{
 \code{\link[=new_aipw]{new_aipw()}}, the constructor every method returns through, \code{\link[=ipw]{ipw()}}
-for the weighted-regression estimator, and the \code{propensity} package for
-methods.
+for the weighted-regression estimator, and the \code{propensity} and
+\code{balancing} packages for methods.
 }

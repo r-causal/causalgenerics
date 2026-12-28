@@ -42,8 +42,8 @@
 #'   See [new_aipw()] for the result's components and supported methods.
 #'
 #' @seealso [new_aipw()], the constructor every method returns through, [ipw()]
-#'   for the weighted-regression estimator, and the `propensity` package for
-#'   methods.
+#'   for the weighted-regression estimator, and the `propensity` and
+#'   `balancing` packages for methods.
 #'
 #' @export
 #'

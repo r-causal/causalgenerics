@@ -22,11 +22,11 @@
 #'
 #' This package defines the generic and the shared result class its methods
 #' return. The methods themselves live in other packages, such as `propensity`
-#' for propensity score models and, potentially, `balancing` for balancing
-#' weight fits. Like [ipw()], `aipw()` dispatches on the weighting object,
-#' `wt_mod`, so a package that implements both generics registers their methods
-#' for the same weighting class. Each method documents the outcome model
-#' classes, estimands, and further arguments it accepts.
+#' for propensity score models and `balancing` for balancing weight fits. Like
+#' [ipw()], `aipw()` dispatches on the weighting object, `wt_mod`, so a package
+#' that implements both generics registers their methods for the same weighting
+#' class. Each method documents the outcome model classes, estimands, and
+#' further arguments it accepts.
 #'
 #' A method builds its return value with [new_aipw()], which gives it the
 #' fields of an [ipw()] result and every method registered against that class.

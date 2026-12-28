@@ -42,11 +42,11 @@ different outcome models.
 
 This package defines the generic and the shared result class its methods
 return. The methods themselves live in other packages, such as \code{propensity}
-for propensity score models and, potentially, \code{balancing} for balancing
-weight fits. Like \code{\link[=ipw]{ipw()}}, \code{aipw()} dispatches on the weighting object,
-\code{wt_mod}, so a package that implements both generics registers their methods
-for the same weighting class. Each method documents the outcome model
-classes, estimands, and further arguments it accepts.
+for propensity score models and \code{balancing} for balancing weight fits. Like
+\code{\link[=ipw]{ipw()}}, \code{aipw()} dispatches on the weighting object, \code{wt_mod}, so a package
+that implements both generics registers their methods for the same weighting
+class. Each method documents the outcome model classes, estimands, and
+further arguments it accepts.
 
 A method builds its return value with \code{\link[=new_aipw]{new_aipw()}}, which gives it the
 fields of an \code{\link[=ipw]{ipw()}} result and every method registered against that class.
